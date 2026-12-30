@@ -351,9 +351,7 @@ fn serve_sse(stream: &mut TcpStream, request: &Request, stop: &AtomicBool) -> io
     while !stop.load(Ordering::Relaxed) {
         thread::sleep(Duration::from_millis(250));
         ticks = ticks.wrapping_add(1);
-        if ticks.is_multiple_of(60)
-            && (stream.write_all(b": keepalive\n\n").is_err() || stream.flush().is_err())
-        {
+        if ticks.is_multiple_of(60) && (stream.write_all(b": keepalive\n\n").is_err() || stream.flush().is_err()) {
             break;
         }
     }
