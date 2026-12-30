@@ -5,14 +5,14 @@
 
 use std::io::{self, BufRead, BufReader, Read, Write};
 use std::net::{SocketAddr, TcpListener, TcpStream};
-use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::Arc;
+use std::sync::atomic::{AtomicBool, Ordering};
 use std::thread::{self, JoinHandle};
 use std::time::Duration;
 
 use base64::Engine as _;
 use base64::engine::general_purpose::STANDARD as BASE64;
-use serde_json::{json, Value};
+use serde_json::{Value, json};
 
 use crate::{SERVER_NAME, SERVER_VERSION, Server};
 
@@ -215,11 +215,8 @@ fn read_request(reader: &mut impl BufRead) -> io::Result<Option<Request>> {
             headers.push((name.trim().to_ascii_lowercase(), value.trim().to_owned()));
         }
     }
-    let length = headers
-        .iter()
-        .find(|(k, _)| k == "content-length")
-        .and_then(|(_, v)| v.parse::<usize>().ok())
-        .unwrap_or(0);
+    let length =
+        headers.iter().find(|(k, _)| k == "content-length").and_then(|(_, v)| v.parse::<usize>().ok()).unwrap_or(0);
     if length > MAX_BODY_BYTES {
         return Err(io::Error::new(io::ErrorKind::InvalidData, "body too large"));
     }
@@ -236,7 +233,13 @@ const CORS_HEADERS: &[(&str, &str)] = &[
     ("Access-Control-Allow-Headers", "Authorization, Content-Type, X-MCP-Token, Mcp-Session-Id"),
 ];
 
-fn write_response(stream: &mut TcpStream, status: &str, content_type: &str, extra: &[(&str, &str)], body: &[u8]) -> io::Result<()> {
+fn write_response(
+    stream: &mut TcpStream,
+    status: &str,
+    content_type: &str,
+    extra: &[(&str, &str)],
+    body: &[u8],
+) -> io::Result<()> {
     let mut head = format!(
         "HTTP/1.1 {status}\r\nContent-Type: {content_type}\r\nContent-Length: {}\r\nConnection: close\r\n",
         body.len()
@@ -314,9 +317,7 @@ fn handle_connection(server: Arc<Server>, mut stream: TcpStream, stop: Arc<Atomi
             Ok(())
         }
         ("GET", "/mcp") | ("GET", "/sse") => serve_sse(&mut stream, &request, &stop),
-        ("DELETE", "/mcp") | ("DELETE", "/") => {
-            write_response(&mut stream, "204 No Content", "text/plain", &[], b"")
-        }
+        ("DELETE", "/mcp") | ("DELETE", "/") => write_response(&mut stream, "204 No Content", "text/plain", &[], b""),
         (_, "/mcp") | (_, "/") => {
             let body = json!({ "error": "method_not_allowed" });
             json_response(&mut stream, "405 Method Not Allowed", &body, &[("Allow", "GET, POST, DELETE, OPTIONS")])
@@ -350,10 +351,10 @@ fn serve_sse(stream: &mut TcpStream, request: &Request, stop: &AtomicBool) -> io
     while !stop.load(Ordering::Relaxed) {
         thread::sleep(Duration::from_millis(250));
         ticks = ticks.wrapping_add(1);
-        if ticks % 60 == 0 {
-            if stream.write_all(b": keepalive\n\n").is_err() || stream.flush().is_err() {
-                break;
-            }
+        if ticks.is_multiple_of(60)
+            && (stream.write_all(b": keepalive\n\n").is_err() || stream.flush().is_err())
+        {
+            break;
         }
     }
     Ok(())
@@ -374,9 +375,7 @@ fn handle_websocket(
         return write_response(&mut stream, "400 Bad Request", "text/plain", &[], b"missing WebSocket upgrade");
     }
     let accept = websocket_accept(key);
-    let mut head = String::from(
-        "HTTP/1.1 101 Switching Protocols\r\nUpgrade: websocket\r\nConnection: Upgrade\r\n",
-    );
+    let mut head = String::from("HTTP/1.1 101 Switching Protocols\r\nUpgrade: websocket\r\nConnection: Upgrade\r\n");
     head.push_str("Sec-WebSocket-Accept: ");
     head.push_str(&accept);
     head.push_str("\r\n\r\n");
@@ -388,16 +387,23 @@ fn handle_websocket(
         let frame = match read_ws_frame(&mut reader) {
             Ok(Some(frame)) => frame,
             Ok(None) => break,
-            Err(e) if matches!(e.kind(), io::ErrorKind::WouldBlock | io::ErrorKind::TimedOut | io::ErrorKind::Interrupted) => continue,
+            Err(e)
+                if matches!(
+                    e.kind(),
+                    io::ErrorKind::WouldBlock | io::ErrorKind::TimedOut | io::ErrorKind::Interrupted
+                ) =>
+            {
+                continue;
+            }
             Err(_) => break,
         };
         match frame.opcode {
             0x1 | 0x2 => {
                 if frame.fin {
-                    if let Ok(text) = String::from_utf8(frame.payload) {
-                        if let Some(response) = server.handle_json(&text) {
-                            send_ws_text(&mut stream, &response)?;
-                        }
+                    if let Ok(text) = String::from_utf8(frame.payload)
+                        && let Some(response) = server.handle_json(&text)
+                    {
+                        send_ws_text(&mut stream, &response)?;
                     }
                 } else {
                     fragmented = Some((frame.opcode, frame.payload));
@@ -410,10 +416,10 @@ fn handle_websocket(
                     }
                     buffer.extend_from_slice(&frame.payload);
                     if frame.fin {
-                        if let Ok(text) = String::from_utf8(buffer) {
-                            if let Some(response) = server.handle_json(&text) {
-                                send_ws_text(&mut stream, &response)?;
-                            }
+                        if let Ok(text) = String::from_utf8(buffer)
+                            && let Some(response) = server.handle_json(&text)
+                        {
+                            send_ws_text(&mut stream, &response)?;
                         }
                     } else {
                         fragmented = Some((opcode, buffer));
@@ -525,9 +531,9 @@ pub fn sha1(data: &[u8]) -> [u8; 20] {
         message.push(0);
     }
     message.extend_from_slice(&bit_len.to_be_bytes());
-    for block in message.chunks_exact(64) {
+    for block in message.as_chunks::<64>().0 {
         let mut w = [0u32; 80];
-        for (i, chunk) in block.chunks_exact(4).enumerate() {
+        for (i, chunk) in block.as_chunks::<4>().0.iter().enumerate() {
             let bytes = [
                 chunk.first().copied().unwrap_or(0),
                 chunk.get(1).copied().unwrap_or(0),
@@ -655,7 +661,10 @@ mod tests {
     #[test]
     fn stdio_reads_lines_and_content_length_frames() {
         let mut lines = io::Cursor::new(b"{\"jsonrpc\":\"2.0\",\"id\":1,\"method\":\"ping\"}\n\n{\"id\":2}\n".to_vec());
-        assert_eq!(read_message(&mut lines).unwrap().as_deref(), Some("{\"jsonrpc\":\"2.0\",\"id\":1,\"method\":\"ping\"}"));
+        assert_eq!(
+            read_message(&mut lines).unwrap().as_deref(),
+            Some("{\"jsonrpc\":\"2.0\",\"id\":1,\"method\":\"ping\"}")
+        );
         assert_eq!(read_message(&mut lines).unwrap().as_deref(), Some("{\"id\":2}"));
         assert_eq!(read_message(&mut lines).unwrap(), None);
         let body = "{\"jsonrpc\":\"2.0\",\"id\":3,\"method\":\"ping\"}";
@@ -691,7 +700,9 @@ mod tests {
         let unknown = server.handle_json("{\"jsonrpc\":\"2.0\",\"id\":7,\"method\":\"nope\"}").unwrap();
         let unknown: Value = serde_json::from_str(&unknown).unwrap();
         assert_eq!(unknown["error"]["code"], -32601);
-        let unknown_tool = server.handle_json("{\"jsonrpc\":\"2.0\",\"id\":8,\"method\":\"tools/call\",\"params\":{\"name\":\"nope\"}}").unwrap();
+        let unknown_tool = server
+            .handle_json("{\"jsonrpc\":\"2.0\",\"id\":8,\"method\":\"tools/call\",\"params\":{\"name\":\"nope\"}}")
+            .unwrap();
         let unknown_tool: Value = serde_json::from_str(&unknown_tool).unwrap();
         assert_eq!(unknown_tool["error"]["code"], -32602);
         assert!(!server.authorize(None) && !server.authorize(Some("wrong")) && server.authorize(Some("s3cret")));
@@ -734,9 +745,8 @@ mod tests {
         assert_eq!(stub.calls.lock().unwrap().last().unwrap().0, "canvas.screenshot");
         // failure rolls back
         stub.edits.store(9, Ordering::SeqCst);
-        let failed = server
-            .run_batch(&json!({ "steps": [ { "tool": "history.undo" }, { "tool": "boom" } ] }))
-            .unwrap_err();
+        let failed =
+            server.run_batch(&json!({ "steps": [ { "tool": "history.undo" }, { "tool": "boom" } ] })).unwrap_err();
         assert!(failed.message.contains("Step 2"), "{}", failed.message);
         assert_eq!(stub.edits.load(Ordering::SeqCst), 9);
         let data = failed.data.unwrap();
@@ -752,10 +762,15 @@ mod tests {
         let server = stub_server(None);
         let listed = server.handle_json("{\"jsonrpc\":\"2.0\",\"id\":1,\"method\":\"resources/list\"}").unwrap();
         let listed: Value = serde_json::from_str(&listed).unwrap();
-        let uris: Vec<&str> = listed["result"]["resources"].as_array().unwrap().iter().filter_map(|r| r["uri"].as_str()).collect();
+        let uris: Vec<&str> =
+            listed["result"]["resources"].as_array().unwrap().iter().filter_map(|r| r["uri"].as_str()).collect();
         for uri in [
-            "procraft://canvas/state", "procraft://layers", "procraft://brushes", "procraft://palette",
-            "procraft://gallery", "procraft://canvas/preview.png",
+            "procraft://canvas/state",
+            "procraft://layers",
+            "procraft://brushes",
+            "procraft://palette",
+            "procraft://gallery",
+            "procraft://canvas/preview.png",
         ] {
             assert!(uris.contains(&uri), "missing resource {uri}");
         }
@@ -769,8 +784,20 @@ mod tests {
 
     #[test]
     fn sha1_and_websocket_accept_match_rfc_examples() {
-        assert_eq!(sha1(b"abc"), [0xa9, 0x99, 0x3e, 0x36, 0x47, 0x06, 0x81, 0x6a, 0xba, 0x3e, 0x25, 0x71, 0x78, 0x50, 0xc2, 0x6c, 0x9c, 0xd0, 0xd8, 0x9d]);
-        assert_eq!(sha1(b""), [0xda, 0x39, 0xa3, 0xee, 0x5e, 0x6b, 0x4b, 0x0d, 0x32, 0x55, 0xbf, 0xef, 0x95, 0x60, 0x18, 0x90, 0xaf, 0xd8, 0x07, 0x09]);
+        assert_eq!(
+            sha1(b"abc"),
+            [
+                0xa9, 0x99, 0x3e, 0x36, 0x47, 0x06, 0x81, 0x6a, 0xba, 0x3e, 0x25, 0x71, 0x78, 0x50, 0xc2, 0x6c, 0x9c,
+                0xd0, 0xd8, 0x9d
+            ]
+        );
+        assert_eq!(
+            sha1(b""),
+            [
+                0xda, 0x39, 0xa3, 0xee, 0x5e, 0x6b, 0x4b, 0x0d, 0x32, 0x55, 0xbf, 0xef, 0x95, 0x60, 0x18, 0x90, 0xaf,
+                0xd8, 0x07, 0x09
+            ]
+        );
         assert_eq!(websocket_accept("dGhlIHNhbXBsZSBub25jZQ=="), "s3pPLMBiTxaQ9kYGzzhZRbK+xOo=");
     }
 
@@ -800,7 +827,11 @@ mod tests {
         let health = http_exchange(addr, "GET /health HTTP/1.1\r\nHost: localhost\r\n\r\n");
         assert!(health.0.contains("200"), "{}", health.0);
         let body = json!({ "jsonrpc": "2.0", "id": 1, "method": "tools/call", "params": { "name": "color.set", "arguments": { "r": 1, "g": 0, "b": 0 } } }).to_string();
-        let req = format!("POST /mcp HTTP/1.1\r\nHost: localhost\r\nContent-Type: application/json\r\nContent-Length: {}\r\n\r\n{}", body.len(), body);
+        let req = format!(
+            "POST /mcp HTTP/1.1\r\nHost: localhost\r\nContent-Type: application/json\r\nContent-Length: {}\r\n\r\n{}",
+            body.len(),
+            body
+        );
         let denied = http_exchange(addr, &req);
         assert!(denied.0.contains("401"), "{}", denied.0);
         assert_eq!(denied.1.get("www-authenticate").map(String::as_str), Some("Bearer realm=\"ProCraft MCP\""));

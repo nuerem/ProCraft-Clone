@@ -150,8 +150,18 @@ pub fn default_resources() -> Vec<ResourceSpec> {
         mime_type: mime_type.to_owned(),
     };
     vec![
-        spec("procraft://canvas/state", "Canvas state", "Current artwork, size, view matrix, selection, tool, colour and brush state", "application/json"),
-        spec("procraft://layers", "Layers", "The current layer stack with ids, names, visibility, opacity and blend modes", "application/json"),
+        spec(
+            "procraft://canvas/state",
+            "Canvas state",
+            "Current artwork, size, view matrix, selection, tool, colour and brush state",
+            "application/json",
+        ),
+        spec(
+            "procraft://layers",
+            "Layers",
+            "The current layer stack with ids, names, visibility, opacity and blend modes",
+            "application/json",
+        ),
         spec("procraft://brushes", "Brushes", "Brush sets and current brush of the brush library", "application/json"),
         spec("procraft://palette", "Palette", "Active palette and recently used colours", "application/json"),
         spec("procraft://gallery", "Gallery", "Saved gallery artworks and stacks", "application/json"),
@@ -247,7 +257,12 @@ impl Server {
 
     /// Whether an HTTP request's Authorization header, X-MCP-Token header or `token` query
     /// parameter authorizes it.
-    pub fn authorize_request(&self, authorization: Option<&str>, x_mcp_token: Option<&str>, query_token: Option<&str>) -> bool {
+    pub fn authorize_request(
+        &self,
+        authorization: Option<&str>,
+        x_mcp_token: Option<&str>,
+        query_token: Option<&str>,
+    ) -> bool {
         if self.token.is_none() {
             return true;
         }
@@ -275,11 +290,7 @@ impl Server {
                     answers.push(answer);
                 }
             }
-            if answers.is_empty() {
-                None
-            } else {
-                Some(Value::Array(answers))
-            }
+            if answers.is_empty() { None } else { Some(Value::Array(answers)) }
         } else {
             self.handle_one(request)
         }
@@ -299,7 +310,10 @@ impl Server {
         };
         let params = obj.get("params").cloned().unwrap_or(Value::Null);
         match method {
-            "notifications/initialized" | "notifications/cancelled" | "notifications/progress" | "notifications/roots/list_changed" => None,
+            "notifications/initialized"
+            | "notifications/cancelled"
+            | "notifications/progress"
+            | "notifications/roots/list_changed" => None,
             "initialize" => respond(id, Ok(self.initialize_result(&params))),
             "ping" => respond(id, Ok(json!({}))),
             "logging/setLevel" => respond(id, Ok(json!({}))),
@@ -332,9 +346,7 @@ impl Server {
 
     fn initialize_result(&self, params: &Value) -> Value {
         let requested = params.get("protocolVersion").and_then(Value::as_str);
-        let version = requested
-            .filter(|v| PROTOCOL_VERSIONS.contains(v))
-            .unwrap_or(DEFAULT_PROTOCOL_VERSION);
+        let version = requested.filter(|v| PROTOCOL_VERSIONS.contains(v)).unwrap_or(DEFAULT_PROTOCOL_VERSION);
         json!({
             "protocolVersion": version,
             "capabilities": {
@@ -423,7 +435,9 @@ impl Server {
             let args = match step.get("arguments") {
                 None | Some(Value::Null) => json!({}),
                 Some(v @ Value::Object(_)) => v.clone(),
-                Some(_) => return Err(self.batch_failure(index, tool, "`arguments` must be an object", token, results)),
+                Some(_) => {
+                    return Err(self.batch_failure(index, tool, "`arguments` must be an object", token, results));
+                }
             };
             match self.backend.call_tool(tool, &args) {
                 Ok(out) => {
@@ -617,26 +631,102 @@ mod tests {
         let names = tool_names();
         assert_eq!(names.len(), catalog().len());
         for required in [
-            "gallery.list", "gallery.create_canvas", "gallery.open", "gallery.close", "gallery.duplicate",
-            "gallery.delete", "gallery.rename", "gallery.create_stack", "gallery.move_to_stack",
-            "gallery.import_image_as_canvas", "input.pointer_down", "input.pointer_move", "input.pointer_up",
-            "input.pointer_cancel", "input.tap", "input.double_tap", "input.long_press", "input.stroke",
-            "input.gesture", "input.key", "canvas.get_state", "canvas.screenshot", "canvas.set_view",
-            "canvas.crop_resize", "canvas.guides", "canvas.text", "canvas.reference_window", "brush.list_sets",
-            "brush.list", "brush.select", "brush.set_size_opacity", "brush.create", "brush.duplicate",
-            "brush.delete", "brush.get_settings", "brush.update_settings", "brush.import", "brush.test_stroke",
-            "layer.list", "layer.create", "layer.create_group", "layer.duplicate", "layer.delete", "layer.reorder",
-            "layer.select", "layer.set_props", "layer.merge_down", "layer.merge_group", "layer.flatten",
-            "layer.clear", "layer.fill", "layer.invert", "layer.copy", "layer.paste", "layer.get_pixels",
-            "layer.set_pixels", "color.set", "color.eyedrop", "color.get_history", "color.fill_drop",
-            "palette.list", "palette.create", "palette.update", "palette.delete", "adjust.apply",
-            "adjust.preview", "select.automatic", "select.freehand", "select.shape", "select.feather",
-            "select.invert", "select.clear", "select.get_bounds", "transform.start", "transform.apply",
-            "transform.cancel", "recolor.apply", "history.undo", "history.redo", "history.get_stack",
-            "animation.toggle", "animation.list_frames", "animation.add_frame", "animation.delete_frame",
-            "animation.set_settings", "export.image", "export.animation", "export.timelapse", "prefs.get",
-            "prefs.set", "plugins.list", "plugins.enable", "plugins.disable", "plugins.get_controls",
-            "plugins.set_control", "batch.execute",
+            "gallery.list",
+            "gallery.create_canvas",
+            "gallery.open",
+            "gallery.close",
+            "gallery.duplicate",
+            "gallery.delete",
+            "gallery.rename",
+            "gallery.create_stack",
+            "gallery.move_to_stack",
+            "gallery.import_image_as_canvas",
+            "input.pointer_down",
+            "input.pointer_move",
+            "input.pointer_up",
+            "input.pointer_cancel",
+            "input.tap",
+            "input.double_tap",
+            "input.long_press",
+            "input.stroke",
+            "input.gesture",
+            "input.key",
+            "canvas.get_state",
+            "canvas.screenshot",
+            "canvas.set_view",
+            "canvas.crop_resize",
+            "canvas.guides",
+            "canvas.text",
+            "canvas.reference_window",
+            "brush.list_sets",
+            "brush.list",
+            "brush.select",
+            "brush.set_size_opacity",
+            "brush.create",
+            "brush.duplicate",
+            "brush.delete",
+            "brush.get_settings",
+            "brush.update_settings",
+            "brush.import",
+            "brush.test_stroke",
+            "layer.list",
+            "layer.create",
+            "layer.create_group",
+            "layer.duplicate",
+            "layer.delete",
+            "layer.reorder",
+            "layer.select",
+            "layer.set_props",
+            "layer.merge_down",
+            "layer.merge_group",
+            "layer.flatten",
+            "layer.clear",
+            "layer.fill",
+            "layer.invert",
+            "layer.copy",
+            "layer.paste",
+            "layer.get_pixels",
+            "layer.set_pixels",
+            "color.set",
+            "color.eyedrop",
+            "color.get_history",
+            "color.fill_drop",
+            "palette.list",
+            "palette.create",
+            "palette.update",
+            "palette.delete",
+            "adjust.apply",
+            "adjust.preview",
+            "select.automatic",
+            "select.freehand",
+            "select.shape",
+            "select.feather",
+            "select.invert",
+            "select.clear",
+            "select.get_bounds",
+            "transform.start",
+            "transform.apply",
+            "transform.cancel",
+            "recolor.apply",
+            "history.undo",
+            "history.redo",
+            "history.get_stack",
+            "animation.toggle",
+            "animation.list_frames",
+            "animation.add_frame",
+            "animation.delete_frame",
+            "animation.set_settings",
+            "export.image",
+            "export.animation",
+            "export.timelapse",
+            "prefs.get",
+            "prefs.set",
+            "plugins.list",
+            "plugins.enable",
+            "plugins.disable",
+            "plugins.get_controls",
+            "plugins.set_control",
+            "batch.execute",
         ] {
             assert!(names.contains(&required), "missing tool {required}");
         }
@@ -644,7 +734,8 @@ mod tests {
             assert_eq!(tool.get("inputSchema").and_then(|s| s.get("type")).and_then(Value::as_str), Some("object"));
         }
         let create = catalog_schema("gallery.create_canvas").unwrap();
-        let required: Vec<&str> = create["inputSchema"]["required"].as_array().unwrap().iter().filter_map(Value::as_str).collect();
+        let required: Vec<&str> =
+            create["inputSchema"]["required"].as_array().unwrap().iter().filter_map(Value::as_str).collect();
         assert_eq!(required, vec!["width", "height"]);
     }
 
