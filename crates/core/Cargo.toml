@@ -16,11 +16,17 @@ crate-type = ["cdylib", "lib"]
 [lints]
 workspace = true
 
+[features]
+default = ["mcp"]
+# The MCP server backend and UniFFI controls. Runtime starts OFF unless the app explicitly starts it.
+mcp = ["dep:procraft-mcp"]
+
 [dependencies]
 # a plugin's own artwork's draw list, drawn smooth on the CPU
 tiny-skia = { version = "0.12", default-features = false, features = ["std", "simd"] }
 procraft-engine = { workspace = true }
 procraft-gpu = { workspace = true }
+procraft-mcp = { workspace = true, optional = true }
 log = { workspace = true }
 thiserror = { workspace = true }
 # waits for the GPU to say whether the window's surface took its configuration
