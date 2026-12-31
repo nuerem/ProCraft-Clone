@@ -190,7 +190,7 @@ fun UpdateDialogHost(
                     horizontalAlignment = Alignment.CenterHorizontally,
                 ) {
                     when (val current = kept) {
-                        UpdateDialogState.Hidden -> Unit
+                        null, UpdateDialogState.Hidden -> Unit
                         UpdateDialogState.Checking -> CheckingContent(palette)
                         is UpdateDialogState.UpToDate -> UpToDateContent(current, palette)
                         is UpdateDialogState.Available -> AvailableContent(current, palette)
