@@ -148,9 +148,9 @@ mod lost;
 mod low_storage_tests;
 #[cfg(test)]
 mod many_brushes_tests;
-mod memory_ceiling;
 #[cfg(feature = "mcp")]
 mod mcp;
+mod memory_ceiling;
 #[cfg(test)]
 mod memory_tests;
 mod modes;

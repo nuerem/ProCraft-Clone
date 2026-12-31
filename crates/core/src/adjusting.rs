@@ -1560,14 +1560,7 @@ impl CanvasSession {
     }
 
     #[allow(clippy::too_many_arguments)]
-    pub(crate) fn mcp_adjust_noise(
-        &self,
-        kind: NoiseKind,
-        amount: f32,
-        noise: [f32; 3],
-        multi: bool,
-        added: bool,
-    ) {
+    pub(crate) fn mcp_adjust_noise(&self, kind: NoiseKind, amount: f32, noise: [f32; 3], multi: bool, added: bool) {
         let noise = noise.map(|v| if v.is_finite() { v.clamp(0.0, 1.0) } else { 0.0 });
         let amount = if amount.is_finite() { amount.clamp(0.0, 1.0) } else { 0.0 };
         let redraw = self.adjusting(|a, _| {
@@ -1600,13 +1593,7 @@ impl CanvasSession {
         self.redraw_adjustment(redraw);
     }
 
-    pub(crate) fn mcp_adjust_glitch(
-        &self,
-        kind: GlitchKind,
-        amount: f32,
-        values: Option<Vec<f32>>,
-        zoom: Option<f32>,
-    ) {
+    pub(crate) fn mcp_adjust_glitch(&self, kind: GlitchKind, amount: f32, values: Option<Vec<f32>>, zoom: Option<f32>) {
         let amount = if amount.is_finite() { amount.clamp(0.0, 1.0) } else { 0.0 };
         let redraw = self.adjusting(|a, _| {
             if a.open.is_none() {
@@ -1649,13 +1636,7 @@ impl CanvasSession {
         self.redraw_adjustment(redraw);
     }
 
-    pub(crate) fn mcp_adjust_chroma(
-        &self,
-        kind: ChromaticKind,
-        amount: f32,
-        offset: (f32, f32),
-        values: [f32; 2],
-    ) {
+    pub(crate) fn mcp_adjust_chroma(&self, kind: ChromaticKind, amount: f32, offset: (f32, f32), values: [f32; 2]) {
         let amount = if amount.is_finite() { amount.clamp(0.0, 1.0) } else { 0.0 };
         let values = values.map(|v| if v.is_finite() { v.clamp(0.0, 1.0) } else { 0.0 });
         let redraw = self.adjusting(|a, _| {
