@@ -30,7 +30,7 @@ never writes the key into the checkout. If `KEYSTORE_PATH` is given it is used d
 A release build (`assembleFullRelease`, `assemblePocketRelease`, `bundle*Release`, etc.) without
 complete signing values fails with a clear Gradle error instead of silently signing with the
 debug key. `-Pprocraft.unsigned=true` explicitly requests an unsigned release APK for local
-experiments and for CI's unsigned release/lint job. Debug builds are unaffected.
+experiments and for CI's unsigned release build. Debug builds are unaffected.
 
 `applicationId` stays stable (`io.github.artcraftandroid.procraft` for Full,
 `io.github.artcraftandroid.procraftpocket` for Pocket; debug builds keep their `.debug` suffix).
