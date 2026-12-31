@@ -97,7 +97,10 @@ pub(crate) fn parse_hex_color(text: &str) -> Option<u32> {
                 let digit = ch.to_digit(16)?;
                 value = (value << 4) | digit;
             }
-            Some(((value >> 8) & 0xF) * 0x11_0000 | ((value >> 4) & 0xF) * 0x00_1100 | (value & 0xF) * 0x0000_11)
+            let r = (value >> 8) & 0xF;
+            let g = (value >> 4) & 0xF;
+            let b = value & 0xF;
+            Some(((r * 0x0011) << 16) | ((g * 0x0011) << 8) | (b * 0x0011))
         }
         6 | 8 => u32::from_str_radix(&hex[..6], 16).ok(),
         _ => None,

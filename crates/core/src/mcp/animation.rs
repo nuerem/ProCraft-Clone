@@ -118,7 +118,8 @@ fn delete_frame(backend: &CoreMcpBackend, args: &Args) -> ToolResult {
     let id = if let Some(id) = args::opt_u64(args, "id")? {
         id
     } else if let Some(index) = args::opt_u32(args, "index")? {
-        *ids.get(index as usize).ok_or_else(|| ToolError::invalid_params(format!("No animation frame at index {index}")))? 
+        *ids.get(index as usize)
+            .ok_or_else(|| ToolError::invalid_params(format!("No animation frame at index {index}")))?
     } else if let Some(index) = session.current_frame() {
         *ids.get(index as usize).ok_or_else(|| ToolError::new("No current animation frame"))?
     } else {

@@ -37,6 +37,7 @@ import kotlinx.coroutines.launch
 import io.github.artcraftandroid.procraft.ui.AppRoot
 import io.github.artcraftandroid.procraft.update.UpdateDialogHost
 import io.github.artcraftandroid.procraft.update.UpdateManager
+import io.github.artcraftandroid.procraft.mcp.McpController
 
 /** How long a finger's touch stays where it landed with tap assistance on. */
 private const val TAP_HOLD_MS = 300L
@@ -118,6 +119,7 @@ class MainActivity : ComponentActivity() {
         AppLog.start(this)
         AppStart.begin(this)
         UpdateManager.bind(this) { notificationPermission.launch(Manifest.permission.POST_NOTIFICATIONS) }
+        McpController.restore(this)
         // text's fonts given to the core, off the main thread
         io.github.artcraftandroid.procraft.canvas.TextRenderer.prepare(assets, java.io.File(filesDir, "fonts"))
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) window.isNavigationBarContrastEnforced = false
@@ -230,7 +232,10 @@ class MainActivity : ComponentActivity() {
 
     override fun onResume() {
         super.onResume()
-        if (!handedOn) UpdateManager.onResume(this)
+        if (!handedOn) {
+            UpdateManager.onResume(this)
+            McpController.attachActivity(this)
+        }
     }
 
     override fun onMultiWindowModeChanged(isInMultiWindowMode: Boolean, newConfig: android.content.res.Configuration) {
@@ -240,6 +245,7 @@ class MainActivity : ComponentActivity() {
 
     override fun onStop() {
         super.onStop()
+        if (!handedOn) McpController.detachActivity(this)
         AppStart.outOfSight(this)
         vm.appInFront(false)
         vm.saveNow()

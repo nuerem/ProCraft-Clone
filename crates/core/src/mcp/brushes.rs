@@ -244,7 +244,7 @@ fn with_brush_studio<T>(
     session.studio_begin();
     let result = body(session);
     session.studio_end(keep);
-    if let Some(previous) = switching.and(previous != 0) {
+    if switching.is_some() && previous != 0 {
         let _ = session.select_brush_by_id(previous);
     }
     Ok(result)

@@ -1,5 +1,6 @@
 package io.github.artcraftandroid.procraftpocket
 
+import io.github.artcraftandroid.procraft.mcp.McpController
 import io.github.artcraftandroid.procraft.tr
 import android.app.Application
 import android.os.SystemClock
@@ -1403,6 +1404,8 @@ class PocketViewModel(app: Application) : AndroidViewModel(app) {
     var delays by mutableStateOf(prefs.delays)
         private set
     var delaysOpen by mutableStateOf(false)
+    var mcpOpen by mutableStateOf(false)
+    val mcpEnabled get() = McpController.isEnabled(getApplication())
     var brushOnScreen by mutableStateOf(prefs.brushOnScreen)
         private set
     var brushScalingOpen by mutableStateOf(false)
@@ -2326,6 +2329,7 @@ class PocketViewModel(app: Application) : AndroidViewModel(app) {
             if (safeMode == null) plugins.apply(made.first) else askSafeMode(safeMode)
             giveKeptColours(made.first)
             session = made.first
+            McpController.onSessionChanged(made.first)
             lightModel(made.first)
             // brush files brought in while no canvas was open, in either interface
             addPendingBrushes()
@@ -2521,6 +2525,8 @@ class PocketViewModel(app: Application) : AndroidViewModel(app) {
         val waitFor = released
         screen = backFrom(canvas) ?: PocketScreen.Gallery
         session = null
+        McpController.onSessionChanged(null)
+        mcpOpen = false
         followStrokeSound()
         clusterExpanded = false
         barsBack?.cancel()

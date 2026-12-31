@@ -550,6 +550,7 @@ fun actionGroups(
         listOf(ActionRow.Switch(tr("Tip Attachment"), vm.tipAttached) { vm.changeInput(tip = it) }),
         listOf(ActionRow.Switch(tr("3D painting with a finger"), vm.modelFingerPaint) { vm.changeModelFingerPaint(it) }),
         listOf(ActionRow.Plain(tr("Delays & Timers")) { vm.delaysOpen = true }),
+        listOf(ActionRow.Value(tr("MCP Server"), if (vm.mcpEnabled) tr("On") else tr("Off")) { vm.mcpOpen = true }),
         // an app carrying the full interface too: the switch to it, the artwork open taken along
         switchInterface?.let { to ->
             listOf(ActionRow.Choice(tr("Interface"), INTERFACE_CHOICES, INTERFACE_SHOWN) { if (interfaceSwitchPicked(it)) vm.leaveForSwitch(to) })

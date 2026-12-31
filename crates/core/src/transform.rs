@@ -700,6 +700,11 @@ impl CanvasSession {
         self.shared.lock().transform.is_some()
     }
 
+    /// The open transform's box (MCP tools), none while no transform is open.
+    pub(crate) fn transform_box(&self) -> Option<TransformBox> {
+        self.shared.lock().transform_box()
+    }
+
     /// [`CanvasSession::transform_begin`], before the trail notes it.
     fn transform_begin_now(&self) -> Option<TransformBox> {
         self.keep_text_and_fill();

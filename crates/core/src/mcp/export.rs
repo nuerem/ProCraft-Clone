@@ -6,13 +6,13 @@ use std::time::{SystemTime, UNIX_EPOCH};
 
 use procraft_engine::formats::GifWriter;
 use procraft_mcp::{ToolError, ToolResult, base64_encode};
-use serde_json::{Map, json};
+use serde_json::{Map, Value, json};
 
 use super::args::{self, Args};
 use super::util;
 use super::{CoreMcpBackend, canvas};
 use crate::layers::ThumbnailImage;
-use crate::{CanvasSession, TimeLapse};
+use crate::TimeLapse;
 
 fn temp_path(prefix: &str, ext: &str) -> String {
     let nanos = SystemTime::now().duration_since(UNIX_EPOCH).map_or(0, |d| d.as_nanos());
@@ -58,7 +58,7 @@ fn export_image(backend: &CoreMcpBackend, args: &Args) -> ToolResult {
         "psd" => session.export_psd(target.clone()),
         "pdf" => session.export_pdf(target.clone(), layers, quality),
         "tiff" | "tif" => session.export_tiff(target.clone()),
-        _ => unreachable!(),
+        _ => return Err(ToolError::invalid_params(format!("Unknown export format: {format}"))),
     };
     result.map_err(export_error)?;
     let bytes = std::fs::read(&target).map_err(|e| ToolError::new(format!("Could not read exported file: {e}")))?;

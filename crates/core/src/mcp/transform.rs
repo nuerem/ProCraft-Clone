@@ -140,76 +140,51 @@ fn apply(backend: &CoreMcpBackend, args: &Args) -> ToolResult {
     }
 
     // Everything else takes a change while a transform is open (starting one if needed).
-    let mut current = ensure_open(&session)?;
+    let current = ensure_open(&session)?;
 
     match action.as_str() {
         "flip_horizontal" | "flip_h" => {
-            if let Some(b) = session.transform_apply(TransformAction::FlipHorizontal) {
-                current = b;
-            }
+            let _ = session.transform_apply(TransformAction::FlipHorizontal);
         }
         "flip_vertical" | "flip_v" => {
-            if let Some(b) = session.transform_apply(TransformAction::FlipVertical) {
-                current = b;
-            }
+            let _ = session.transform_apply(TransformAction::FlipVertical);
         }
         "rotate_90_ccw" => {
-            let angle = current.angle;
-            if let Some(b) = session.transform_set_angle(angle - 90.0) {
-                current = b;
-            }
+            let _ = session.transform_set_angle(current.angle - 90.0);
         }
         "rotate_90_cw" => {
-            let angle = current.angle;
-            if let Some(b) = session.transform_set_angle(angle + 90.0) {
-                current = b;
-            }
+            let _ = session.transform_set_angle(current.angle + 90.0);
         }
         "rotate_180" => {
-            let angle = current.angle;
-            if let Some(b) = session.transform_set_angle(angle + 180.0) {
-                current = b;
-            }
+            let _ = session.transform_set_angle(current.angle + 180.0);
         }
         "reset" => {
-            if let Some(b) = session.transform_apply(TransformAction::Reset) {
-                current = b;
-            }
+            let _ = session.transform_apply(TransformAction::Reset);
         }
         "apply" | "update" | "set" | "" => {
             if let Some(kind) = args::opt_str(args, "kind")? {
                 let kind = kind_from_name(kind)?;
-                if let Some(b) = session.transform_set_kind(kind) {
-                    current = b;
-                }
+                let _ = session.transform_set_kind(kind);
             }
             let width = args::opt_f64(args, "width")?;
             let height = args::opt_f64(args, "height")?;
             if width.is_some() || height.is_some() {
                 let w = width.unwrap_or(current.width);
                 let h = height.unwrap_or(current.height);
-                if let Some(b) = session.transform_set_size(w, h) {
-                    current = b;
-                }
+                let _ = session.transform_set_size(w, h);
             }
             if let Some(angle) = args::opt_f64(args, "angle")? {
-                if let Some(b) = session.transform_set_angle(angle) {
-                    current = b;
-                }
+                let _ = session.transform_set_angle(angle);
             }
             let x = args::opt_f64(args, "x")?;
             let y = args::opt_f64(args, "y")?;
             if let (Some(x), Some(y)) = (x, y) {
-                if let Some(b) = move_center_to(&session, x, y)? {
-                    current = b;
-                }
+                let _ = move_center_to(&session, x, y)?;
             }
             let nx = args::opt_f64(args, "nudge_x")?.unwrap_or(0.0);
             let ny = args::opt_f64(args, "nudge_y")?.unwrap_or(0.0);
             if nx != 0.0 || ny != 0.0 {
-                if let Some(b) = shift_center_by(&session, nx, ny)? {
-                    current = b;
-                }
+                let _ = shift_center_by(&session, nx, ny)?;
             }
             if commit.unwrap_or(true) {
                 let message = session.transform_end(true);

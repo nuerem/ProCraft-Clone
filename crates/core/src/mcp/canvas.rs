@@ -746,7 +746,7 @@ pub(crate) fn call(backend: &CoreMcpBackend, name: &str, args: &Args) -> Option<
     match name {
         "canvas.get_state" => Some({
             let s = backend.session();
-            s.map(|session| args::json(state_json(backend, &session)))
+            s.and_then(|session| args::json(state_json(backend, &session)))
         }),
         "canvas.screenshot" => Some(screenshot(backend, args)),
         "canvas.set_view" => Some(set_view(backend, args)),

@@ -3,6 +3,7 @@
 //! UniFFI [`McpServer`] lifecycle the apps drive.
 
 mod adjust;
+mod animation;
 mod args;
 mod brushes;
 mod canvas;
@@ -26,8 +27,8 @@ use std::sync::{Arc, OnceLock, Weak};
 
 use parking_lot::Mutex;
 use procraft_mcp::transport::{HttpHandle, spawn_http};
-use procraft_mcp::{Backend, ResourceContent, Server, ToolError, ToolOutput, ToolResult, generate_token};
-use serde_json::{Map, Value, json};
+use procraft_mcp::{Backend, ResourceContent, Server, ToolError, ToolResult, generate_token};
+use serde_json::{Map, Value};
 
 use crate::gallery::ArtworkStore;
 use crate::palettes::Palettes;
@@ -105,7 +106,7 @@ pub(crate) fn prepare_session(session: &Arc<CanvasSession>) {
 }
 
 /// Runs UI-side commands returned by the touch handler.
-pub(crate) fn apply_touch_commands(session: &Arc<CanvasSession>, commands: &[TouchCommand]) {
+pub(crate) fn apply_touch_commands(session: &CanvasSession, commands: &[TouchCommand]) {
     for cmd in commands {
         match cmd {
             TouchCommand::Undo => {

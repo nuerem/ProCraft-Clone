@@ -2,6 +2,7 @@ package io.github.artcraftandroid.procraft.ui
 
 import io.github.artcraftandroid.procraft.InterfaceSwitch
 import io.github.artcraftandroid.procraft.tr
+import io.github.artcraftandroid.procraft.mcp.McpController
 import io.github.artcraftandroid.procraft.update.UpdateManager
 import android.content.Context
 import android.content.Intent
@@ -201,6 +202,7 @@ fun ActionsPanel(vm: CanvasViewModel, arrowX: Dp, modifier: Modifier = Modifier)
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
     var dialog by remember { mutableStateOf<Pair<String, String>?>(null) }
+    var mcpDialog by remember { mutableStateOf(false) }
     var exportingVideo by remember { mutableStateOf(false) }
     // the plugin whose Remove was tapped on the Plugins tab, while it is asked about
     var removingPlugin by remember { mutableStateOf<PluginInfo?>(null) }
@@ -405,6 +407,9 @@ fun ActionsPanel(vm: CanvasViewModel, arrowX: Dp, modifier: Modifier = Modifier)
         PLUGINS_TAB -> emptyList()
         else -> listOf(
             listOf(
+                Act(tr("MCP Server"), value = if (McpController.isEnabled(context)) tr("On") else tr("Off")) { mcpDialog = true },
+            ),
+            listOf(
                 Act(tr("About ProCraft")) { dialog = tr("ProCraft") to tr("Version {0}", versionName(context)) },
                 Act(tr("Licences")) { dialog = tr("Licences") to licences(context) },
             ),
@@ -583,6 +588,7 @@ fun ActionsPanel(vm: CanvasViewModel, arrowX: Dp, modifier: Modifier = Modifier)
             confirmButton = { TextButton(onClick = { dialog = null }) { Text(tr("Done")) } },
         )
     }
+    if (mcpDialog) McpDialog { mcpDialog = false }
 }
 
 /**

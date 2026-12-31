@@ -74,7 +74,7 @@ fn command_name(cmd: &TouchCommand) -> &'static str {
         TouchCommand::StrokeEnded => "stroke_ended",
         TouchCommand::ViewMoved => "view_moved",
         TouchCommand::ViewSettles => "view_settles",
-        TouchCommand::Pick => "pick",
+        TouchCommand::Pick { .. } => "pick",
         TouchCommand::PickDone => "pick_done",
         TouchCommand::PickCancel => "pick_cancel",
         TouchCommand::CopyPaste => "copy_paste",
@@ -527,8 +527,12 @@ fn key(backend: &CoreMcpBackend, args: &Args) -> ToolResult {
             session.settle_upright();
         }
         "quick_menu" => {}
-        "brush_size_up" => session.key_view(KeyShortcut::BrushSize { by: step }),
-        "brush_size_down" => session.key_view(KeyShortcut::BrushSize { by: -step }),
+        "brush_size_up" => {
+            session.key_view(KeyShortcut::BrushSize { by: step });
+        }
+        "brush_size_down" => {
+            session.key_view(KeyShortcut::BrushSize { by: -step });
+        }
         "opacity_up" => {
             let v = session.info().opacity + step;
             session.set_brush_opacity(v.clamp(0.0, 1.0));
@@ -558,7 +562,9 @@ fn key(backend: &CoreMcpBackend, args: &Args) -> ToolResult {
                 *backend.clipboard.lock() = Some(image);
             }
         }
-        "cut_layer" => session.cut_layer(),
+        "cut_layer" => {
+            session.cut_layer();
+        }
         "paste" => {}
         "copy_canvas" => {
             let _ = session.copy_canvas();
@@ -568,12 +574,24 @@ fn key(backend: &CoreMcpBackend, args: &Args) -> ToolResult {
             let on = !session.grey_view();
             session.set_grey_view(on);
         }
-        "zoom_in" => session.key_view(KeyShortcut::ZoomView { by: 1.25 }),
-        "zoom_out" => session.key_view(KeyShortcut::ZoomView { by: 0.8 }),
-        "pan_left" => session.key_view(KeyShortcut::PanView { dx: -1.0, dy: 0.0 }),
-        "pan_right" => session.key_view(KeyShortcut::PanView { dx: 1.0, dy: 0.0 }),
-        "pan_up" => session.key_view(KeyShortcut::PanView { dx: 0.0, dy: -1.0 }),
-        "pan_down" => session.key_view(KeyShortcut::PanView { dx: 0.0, dy: 1.0 }),
+        "zoom_in" => {
+            session.key_view(KeyShortcut::ZoomView { by: 1.25 });
+        }
+        "zoom_out" => {
+            session.key_view(KeyShortcut::ZoomView { by: 0.8 });
+        }
+        "pan_left" => {
+            session.key_view(KeyShortcut::PanView { dx: -1.0, dy: 0.0 });
+        }
+        "pan_right" => {
+            session.key_view(KeyShortcut::PanView { dx: 1.0, dy: 0.0 });
+        }
+        "pan_up" => {
+            session.key_view(KeyShortcut::PanView { dx: 0.0, dy: -1.0 });
+        }
+        "pan_down" => {
+            session.key_view(KeyShortcut::PanView { dx: 0.0, dy: 1.0 });
+        }
         "left" | "right" | "up" | "down" => {
             let (dx, dy) = match name.as_str() {
                 "left" => (-1.0, 0.0),

@@ -17,6 +17,7 @@ import io.github.artcraftandroid.procraft.ui.LOG_NOT_READY
 import io.github.artcraftandroid.procraft.ui.shareLog
 import io.github.artcraftandroid.procraft.update.UpdateDialogHost
 import io.github.artcraftandroid.procraft.update.UpdateManager
+import io.github.artcraftandroid.procraft.mcp.McpController
 import io.github.artcraftandroid.procraftpocket.PocketRoot
 import io.github.artcraftandroid.procraftpocket.PocketViewModel
 
@@ -55,6 +56,7 @@ class PocketActivity : ComponentActivity() {
         // the graphics backend chosen by how the last runs ended, before the model is made
         AppStart.begin(this)
         UpdateManager.bind(this) { notificationPermission.launch(Manifest.permission.POST_NOTIFICATIONS) }
+        McpController.restore(this)
         // the interface reaches under the system bars and keeps clear of them by their insets
         enableEdgeToEdge()
         val model = vm
@@ -105,6 +107,7 @@ class PocketActivity : ComponentActivity() {
     override fun onResume() {
         super.onResume()
         UpdateManager.onResume(this)
+        McpController.attachActivity(this)
     }
 
     override fun onMultiWindowModeChanged(isInMultiWindowMode: Boolean, newConfig: android.content.res.Configuration) {
@@ -114,6 +117,7 @@ class PocketActivity : ComponentActivity() {
 
     override fun onStop() {
         super.onStop()
+        McpController.detachActivity(this)
         AppStart.outOfSight(this)
     }
 
