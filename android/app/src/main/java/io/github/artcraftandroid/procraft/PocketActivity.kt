@@ -1,15 +1,22 @@
 package io.github.artcraftandroid.procraft
 
+import android.Manifest
 import android.content.Intent
 import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.activity.viewModels
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.ui.Modifier
 import androidx.lifecycle.viewModelScope
 import io.github.artcraftandroid.procraft.core.InterfaceChoice
 import io.github.artcraftandroid.procraft.ui.LOG_NOT_READY
 import io.github.artcraftandroid.procraft.ui.shareLog
+import io.github.artcraftandroid.procraft.update.UpdateDialogHost
+import io.github.artcraftandroid.procraft.update.UpdateManager
 import io.github.artcraftandroid.procraftpocket.PocketRoot
 import io.github.artcraftandroid.procraftpocket.PocketViewModel
 
@@ -31,6 +38,11 @@ class PocketActivity : ComponentActivity() {
     private val pluginPickers = io.github.artcraftandroid.procraft.canvas.PluginPickers(this) { vm.pluginFiles.picked(it) }
     private val pluginFileOpener: (io.github.artcraftandroid.procraft.canvas.PluginFileAsk) -> Boolean = { pluginPickers.open(it) }
 
+    // Android 13+'s notification permission, asked when an update is found; the updater posts its notice once answered
+    private val notificationPermission = registerForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
+        UpdateManager.onNotificationPermissionResult(granted)
+    }
+
     /** The language the interface was made in (see [onRestart]). */
     private val language = LanguageFollower(this)
 
@@ -42,17 +54,22 @@ class PocketActivity : ComponentActivity() {
         AppLog.start(this)
         // the graphics backend chosen by how the last runs ended, before the model is made
         AppStart.begin(this)
+        UpdateManager.bind(this) { notificationPermission.launch(Manifest.permission.POST_NOTIFICATIONS) }
         // the interface reaches under the system bars and keeps clear of them by their insets
         enableEdgeToEdge()
         val model = vm
         model.openPluginFolderPicker = pluginFolderOpener
         model.pluginFiles.opener = pluginFileOpener
         setContent {
-            PocketRoot(
-                model,
-                shareLog = { shareLog(this, model.viewModelScope) { model.tell(LOG_NOT_READY) } },
-            ) { dir -> InterfaceSwitch.switch(this, InterfaceChoice.FULL, dir) }
+            Box(Modifier.fillMaxSize()) {
+                PocketRoot(
+                    model,
+                    shareLog = { shareLog(this@PocketActivity, model.viewModelScope) { model.tell(LOG_NOT_READY) } },
+                ) { dir -> InterfaceSwitch.switch(this@PocketActivity, InterfaceChoice.FULL, dir) }
+                UpdateDialogHost(light = model.lightInterface)
+            }
         }
+        UpdateManager.handleIntent(this, intent)
         // made again (turned, or the system ended the app meanwhile) or back from Recents, what it was started with was done
         if (InterfaceSwitch.askedNow(intent, savedInstanceState != null)) takeIn(intent)
     }
@@ -82,6 +99,12 @@ class PocketActivity : ComponentActivity() {
     override fun onStart() {
         super.onStart()
         AppStart.inFront(this)
+        UpdateManager.onStart(this)
+    }
+
+    override fun onResume() {
+        super.onResume()
+        UpdateManager.onResume(this)
     }
 
     override fun onMultiWindowModeChanged(isInMultiWindowMode: Boolean, newConfig: android.content.res.Configuration) {
@@ -95,6 +118,7 @@ class PocketActivity : ComponentActivity() {
     }
 
     override fun onDestroy() {
+        UpdateManager.unbind(this)
         super.onDestroy()
         if (vm.openPluginFolderPicker === pluginFolderOpener) vm.openPluginFolderPicker = null
         if (vm.pluginFiles.opener === pluginFileOpener) vm.pluginFiles.opener = null
@@ -117,6 +141,7 @@ class PocketActivity : ComponentActivity() {
 
     override fun onNewIntent(intent: Intent) {
         super.onNewIntent(intent)
+        UpdateManager.handleIntent(this, intent)
         takeIn(intent)
     }
 

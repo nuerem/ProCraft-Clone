@@ -2,6 +2,7 @@ package io.github.artcraftandroid.procraft.ui
 
 import io.github.artcraftandroid.procraft.InterfaceSwitch
 import io.github.artcraftandroid.procraft.tr
+import io.github.artcraftandroid.procraft.update.UpdateManager
 import android.content.Context
 import android.content.Intent
 import androidx.activity.compose.BackHandler
@@ -406,6 +407,11 @@ fun ActionsPanel(vm: CanvasViewModel, arrowX: Dp, modifier: Modifier = Modifier)
             listOf(
                 Act(tr("About ProCraft")) { dialog = tr("ProCraft") to tr("Version {0}", versionName(context)) },
                 Act(tr("Licences")) { dialog = tr("Licences") to licences(context) },
+            ),
+            listOf(
+                Act(tr("Check for Updates"), value = tr("Version {0}", UpdateManager.currentVersion(context))) {
+                    UpdateManager.checkManually(context)
+                },
             ),
             listOf(
                 Act(tr("Keyboard shortcuts")) {

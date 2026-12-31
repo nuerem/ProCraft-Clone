@@ -1,5 +1,6 @@
 package io.github.artcraftandroid.procraft
 
+import android.Manifest
 import android.graphics.Color
 import android.hardware.display.DisplayManager
 import android.os.Build
@@ -8,8 +9,12 @@ import androidx.activity.ComponentActivity
 import androidx.activity.SystemBarStyle
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.activity.viewModels
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.runtime.snapshotFlow
+import androidx.compose.ui.Modifier
 import androidx.lifecycle.lifecycleScope
 import androidx.core.view.WindowCompat
 import androidx.core.view.WindowInsetsCompat
@@ -30,6 +35,8 @@ import io.github.artcraftandroid.procraft.canvas.penKeyButton
 import io.github.artcraftandroid.procraft.canvas.pointerKindOf
 import kotlinx.coroutines.launch
 import io.github.artcraftandroid.procraft.ui.AppRoot
+import io.github.artcraftandroid.procraft.update.UpdateDialogHost
+import io.github.artcraftandroid.procraft.update.UpdateManager
 
 /** How long a finger's touch stays where it landed with tap assistance on. */
 private const val TAP_HOLD_MS = 300L
@@ -68,6 +75,11 @@ class MainActivity : ComponentActivity() {
     private val pluginPickers = io.github.artcraftandroid.procraft.canvas.PluginPickers(this) { vm.pluginFiles.picked(it) }
     private val pluginFileOpener: (io.github.artcraftandroid.procraft.canvas.PluginFileAsk) -> Boolean = { pluginPickers.open(it) }
 
+    // Android 13+'s notification permission, asked when an update is found; the updater posts its notice once answered
+    private val notificationPermission = registerForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
+        UpdateManager.onNotificationPermissionResult(granted)
+    }
+
     /** This start went on to the phone interface: nothing of the full one's was made, nor is let go. */
     private var handedOn = false
 
@@ -105,6 +117,7 @@ class MainActivity : ComponentActivity() {
         // the log's file first, so that what follows is in it
         AppLog.start(this)
         AppStart.begin(this)
+        UpdateManager.bind(this) { notificationPermission.launch(Manifest.permission.POST_NOTIFICATIONS) }
         // text's fonts given to the core, off the main thread
         io.github.artcraftandroid.procraft.canvas.TextRenderer.prepare(assets, java.io.File(filesDir, "fonts"))
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) window.isNavigationBarContrastEnforced = false
@@ -125,8 +138,14 @@ class MainActivity : ComponentActivity() {
         setContent {
             androidx.compose.runtime.CompositionLocalProvider(
                 androidx.compose.ui.platform.LocalLayoutDirection provides androidx.compose.ui.unit.LayoutDirection.Ltr,
-            ) { AppRoot(model) }
+            ) {
+                Box(Modifier.fillMaxSize()) {
+                    AppRoot(model)
+                    UpdateDialogHost()
+                }
+            }
         }
+        UpdateManager.handleIntent(this, intent)
         lifecycleScope.launch { snapshotFlow { model.projectCanvas }.collect { showProjection() } }
         // wide colour while a Display P3 canvas is open, so its colours show as they are around it
         // too; else the default, as the canvas's surface then is: a wide window has had the
@@ -152,6 +171,7 @@ class MainActivity : ComponentActivity() {
 
     override fun onNewIntent(intent: android.content.Intent) {
         super.onNewIntent(intent)
+        UpdateManager.handleIntent(this, intent)
         importOpened(intent)
         openHandedOver(intent)
     }
@@ -205,6 +225,12 @@ class MainActivity : ComponentActivity() {
         vm.appInFront(true)
         displays.registerDisplayListener(displayListener, null)
         showProjection()
+        if (!handedOn) UpdateManager.onStart(this)
+    }
+
+    override fun onResume() {
+        super.onResume()
+        if (!handedOn) UpdateManager.onResume(this)
     }
 
     override fun onMultiWindowModeChanged(isInMultiWindowMode: Boolean, newConfig: android.content.res.Configuration) {
@@ -377,6 +403,7 @@ class MainActivity : ComponentActivity() {
 
     override fun onDestroy() {
         if (handedOn) return super.onDestroy()
+        UpdateManager.unbind(this)
         if (vm.switchToPhone === phoneSwitcher) vm.switchToPhone = null
         if (vm.hideSystemBars === barsHider) vm.hideSystemBars = null
         if (vm.pickBrushFile === brushPickerOpener) vm.pickBrushFile = null

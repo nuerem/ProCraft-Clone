@@ -1,4 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <paths>
     <cache-path name="exports" path="exports/" />
+    <!-- the downloaded update APK handed to Android's installer (UpdateManager) -->
+    <cache-path name="updates" path="updates/" />
 </paths>
