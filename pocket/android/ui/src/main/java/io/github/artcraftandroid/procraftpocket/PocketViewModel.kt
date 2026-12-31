@@ -1406,6 +1406,8 @@ class PocketViewModel(app: Application) : AndroidViewModel(app) {
     var delaysOpen by mutableStateOf(false)
     var mcpOpen by mutableStateOf(false)
     val mcpEnabled get() = McpController.isEnabled(getApplication())
+    /** Set by the host activity: opens the in-app updater's check dialog (the updater lives in the app). */
+    var checkForUpdates: (() -> Unit)? = null
     var brushOnScreen by mutableStateOf(prefs.brushOnScreen)
         private set
     var brushScalingOpen by mutableStateOf(false)

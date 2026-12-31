@@ -62,6 +62,7 @@ class PocketActivity : ComponentActivity() {
         val model = vm
         model.openPluginFolderPicker = pluginFolderOpener
         model.pluginFiles.opener = pluginFileOpener
+        model.checkForUpdates = { UpdateManager.checkManually(this) }
         setContent {
             Box(Modifier.fillMaxSize()) {
                 PocketRoot(

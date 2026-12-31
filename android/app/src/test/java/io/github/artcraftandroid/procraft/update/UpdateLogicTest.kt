@@ -287,8 +287,8 @@ class UpdateLogicTest {
 
     @Test
     fun parsesPublishedDates() {
-        assertEquals(1_797_012_930_000L, parsePublishedAt("2026-12-15T10:15:30Z"))
-        assertEquals(1_797_012_930_000L, parsePublishedAt("2026-12-15T12:15:30+02:00"))
+        assertEquals(1_797_329_730_000L, parsePublishedAt("2026-12-15T10:15:30Z"))
+        assertEquals(1_797_329_730_000L, parsePublishedAt("2026-12-15T12:15:30+02:00"))
         assertNull(parsePublishedAt(""))
         assertNull(parsePublishedAt(null))
         assertNull(parsePublishedAt("yesterday"))

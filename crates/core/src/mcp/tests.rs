@@ -108,7 +108,7 @@ fn backend_drives_canvas_input_layers_history_and_png() {
 
     // gallery.create_canvas makes a real artwork folder and opens it.
     let created = call(&backend, "gallery.create_canvas", json!({ "width": 128, "height": 128, "name": "MCP Test" }));
-    assert_eq!(created["ok"], true, "{created}");
+    assert_eq!(created["ok"].as_bool(), Some(true), "{created}");
     assert_eq!(created["width"].as_u64(), Some(128));
     assert_eq!(created["height"].as_u64(), Some(128));
     assert_eq!(created["name"], "MCP Test");
@@ -137,7 +137,7 @@ fn backend_drives_canvas_input_layers_history_and_png() {
     let deleted = call(&backend, "layer.delete", json!({ "id": copy_id }));
     assert_eq!(deleted["layers"].as_array().unwrap().len(), 2, "{deleted}");
     let selected = call(&backend, "layer.select", json!({ "id": ink_id }));
-    assert_eq!(selected["layer"]["current"], true, "{selected}");
+    assert_eq!(selected["layer"]["current"].as_bool(), Some(true), "{selected}");
 
     // A blank canvas screenshots as a valid white PNG.
     let blank = call(&backend, "canvas.screenshot", json!({ "max_side": 128 }));
@@ -155,15 +155,15 @@ fn backend_drives_canvas_input_layers_history_and_png() {
     let colored = call(&backend, "color.set", json!({ "r": 1.0, "g": 0.0, "b": 0.0 }));
     assert_eq!(colored["hex"], "#FF0000", "{colored}");
     let down = call(&backend, "input.pointer_down", json!({ "x": 16.0, "y": 16.0, "pointer": "finger" }));
-    assert_eq!(down["ok"], true, "{down}");
+    assert_eq!(down["ok"].as_bool(), Some(true), "{down}");
     let pointer = down["id"].as_u64().unwrap();
     for (x, y) in [(32.0, 32.0), (64.0, 64.0), (96.0, 96.0)] {
         let moved = call(&backend, "input.pointer_move", json!({ "id": pointer, "x": x, "y": y }));
-        assert_eq!(moved["ok"], true, "{moved}");
+        assert_eq!(moved["ok"].as_bool(), Some(true), "{moved}");
     }
     let up = call(&backend, "input.pointer_up", json!({ "id": pointer, "x": 112.0, "y": 112.0 }));
-    assert_eq!(up["ok"], true, "{up}");
-    assert_eq!(up["history"]["can_undo"], true, "{up}");
+    assert_eq!(up["ok"].as_bool(), Some(true), "{up}");
+    assert_eq!(up["history"]["can_undo"].as_bool(), Some(true), "{up}");
     let painted = call(&backend, "canvas.screenshot", json!({ "max_side": 128 }));
     let painted_img = decode_png(&painted);
     assert!(red_pixels(&painted_img) > 0, "expected red pixels after the stroke");
@@ -195,7 +195,7 @@ fn backend_drives_canvas_input_layers_history_and_png() {
         )
         .unwrap_err();
     assert!(failed.message.contains("Step 2"), "{}", failed.message);
-    assert_eq!(failed.data.unwrap()["rolled_back"], true);
+    assert_eq!(failed.data.unwrap()["rolled_back"].as_bool(), Some(true));
     let after_batch = call(&backend, "layer.list", json!({}));
     assert_eq!(after_batch["layers"].as_array().unwrap().len(), 2, "{after_batch}");
 
@@ -203,7 +203,7 @@ fn backend_drives_canvas_input_layers_history_and_png() {
     let state = backend.read_resource("procraft://canvas/state").unwrap();
     let ResourceBody::Text(text) = state.body else { panic!("canvas/state should be JSON text") };
     let value: Value = serde_json::from_str(&text).unwrap();
-    assert_eq!(value["open"], true);
+    assert_eq!(value["open"].as_bool(), Some(true));
     assert_eq!(value["name"], "MCP Test");
     assert_eq!(value["width"].as_u64(), Some(128));
     assert_eq!(value["dir"], dir.as_str());
@@ -223,8 +223,8 @@ fn backend_drives_canvas_input_layers_history_and_png() {
 
     // Closing saves and stores the artwork for the gallery.
     let closed = call(&backend, "gallery.close", json!({}));
-    assert_eq!(closed["closed"], true, "{closed}");
-    assert_eq!(closed["saved"], true, "{closed}");
+    assert_eq!(closed["closed"].as_bool(), Some(true), "{closed}");
+    assert_eq!(closed["saved"].as_bool(), Some(true), "{closed}");
 }
 
 fn http_request(port: u16, request: &str) -> String {

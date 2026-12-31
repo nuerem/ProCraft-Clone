@@ -684,7 +684,7 @@ fn configure(
                     let Some(first) = samples.first().copied() else { continue };
                     let rest = samples.get(1..).unwrap_or(&[]).to_vec();
                     let last =
-                        rest.last().copied().unwrap_or_else(|| PenSample { time_ms: first.time_ms + 16.0, ..first });
+                        rest.last().copied().unwrap_or(PenSample { time_ms: first.time_ms + 16.0, ..first });
                     let mut commands = session.touch_down(id, PointerKind::Stylus, vec![first]);
                     if !rest.is_empty() {
                         commands.extend(session.touch_move(id, rest));

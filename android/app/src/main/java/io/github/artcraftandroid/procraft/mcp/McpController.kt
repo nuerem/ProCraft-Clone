@@ -52,7 +52,7 @@ object McpController {
         }
         override fun screenshotPng(): ByteArray? = captureScreenshot()
         override fun exportMp4(path: String, fps: Float): Boolean = false
-        override fun lanAddresses(): List<String> = lanAddresses()
+        override fun lanAddresses(): List<String> = localLanAddresses()
     }
 
     private fun prefs(context: Context) = context.applicationContext.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
@@ -190,7 +190,7 @@ object McpController {
         }
     }
 
-    private fun lanAddresses(): List<String> {
+    private fun localLanAddresses(): List<String> {
         val found = mutableListOf<String>()
         runCatching {
             val interfaces = NetworkInterface.getNetworkInterfaces() ?: return@runCatching
