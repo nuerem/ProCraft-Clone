@@ -43,7 +43,6 @@ pub(crate) fn opt_bool_default(args: &Args, key: &str, default: bool) -> Result<
     Ok(opt_bool(args, key)?.unwrap_or(default))
 }
 
-
 pub(crate) fn opt_str<'a>(args: &'a Args, key: &str) -> Result<Option<&'a str>, ToolError> {
     match args.get(key) {
         None | Some(Value::Null) => Ok(None),
@@ -62,7 +61,6 @@ pub(crate) fn opt_i64(args: &Args, key: &str) -> Result<Option<i64>, ToolError> 
         Some(v) => v.as_i64().map(Some).ok_or_else(|| ToolError::invalid_params(format!("`{key}` must be an integer"))),
     }
 }
-
 
 pub(crate) fn opt_u64(args: &Args, key: &str) -> Result<Option<u64>, ToolError> {
     match opt_i64(args, key)? {
@@ -160,8 +158,3 @@ pub(crate) fn opt_number_list(args: &Args, key: &str) -> Result<Option<Vec<f32>>
 pub(crate) fn json(value: Value) -> ToolResult {
     Ok(ToolOutput::json(value))
 }
-
-
-
-
-

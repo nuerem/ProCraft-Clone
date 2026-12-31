@@ -580,11 +580,8 @@ fn configure(
             let amount = pf(params, "amount").unwrap_or(0.5);
             let dx = pf(params, "dx").unwrap_or(0.0);
             let dy = pf(params, "dy").unwrap_or(0.0);
-            let base: [f32; 2] = if let [first, second, ..] = shown.chroma.as_slice() {
-                [*first, *second]
-            } else {
-                [0.0, 0.0]
-            };
+            let base: [f32; 2] =
+                if let [first, second, ..] = shown.chroma.as_slice() { [*first, *second] } else { [0.0, 0.0] };
             let a = pf(params, "a").unwrap_or(base[0]);
             let b = pf(params, "b").unwrap_or(base[1]);
             session.mcp_adjust_chroma(kind, amount, (dx, dy), [a, b]);
@@ -686,10 +683,8 @@ fn configure(
                         .collect();
                     let Some(first) = samples.first().copied() else { continue };
                     let rest = samples.get(1..).unwrap_or(&[]).to_vec();
-                    let last = rest
-                        .last()
-                        .copied()
-                        .unwrap_or_else(|| PenSample { time_ms: first.time_ms + 16.0, ..first });
+                    let last =
+                        rest.last().copied().unwrap_or_else(|| PenSample { time_ms: first.time_ms + 16.0, ..first });
                     let mut commands = session.touch_down(id, PointerKind::Stylus, vec![first]);
                     if !rest.is_empty() {
                         commands.extend(session.touch_move(id, rest));
@@ -746,9 +741,7 @@ fn apply(backend: &CoreMcpBackend, args: &Args) -> ToolResult {
 
 fn png_dimensions(png: &[u8]) -> (u32, u32) {
     let be32 = |at: usize| -> u32 {
-        png.get(at..at + 4)
-            .and_then(|b| <[u8; 4]>::try_from(b).ok())
-            .map_or(0, u32::from_be_bytes)
+        png.get(at..at + 4).and_then(|b| <[u8; 4]>::try_from(b).ok()).map_or(0, u32::from_be_bytes)
     };
     if png.len() >= 24 && png.get(0..8) == Some(&[0x89, b'P', b'N', b'G', 0x0D, 0x0A, 0x1A, 0x0A]) {
         (be32(16), be32(20))

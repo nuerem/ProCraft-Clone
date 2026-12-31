@@ -78,7 +78,6 @@ pub(crate) fn write_file_bytes(path: &str, bytes: &[u8]) -> Result<(), ToolError
     std::fs::write(target, bytes).map_err(|e| ToolError::new(format!("could not write `{path}`: {e}")))
 }
 
-
 /// #RRGGBB for `0xRRGGBB`.
 pub(crate) fn hex_color(rgb: u32) -> String {
     format!("#{:06X}", rgb & 0x00FF_FFFF)

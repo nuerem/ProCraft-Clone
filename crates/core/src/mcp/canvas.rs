@@ -140,9 +140,7 @@ fn screenshot(backend: &CoreMcpBackend, args: &Args) -> ToolResult {
 fn image_size(png: &[u8]) -> (u32, u32) {
     // PNG IHDR: width and height are big-endian u32 at bytes 16..24.
     let be32 = |at: usize| -> u32 {
-        png.get(at..at + 4)
-            .and_then(|b| <[u8; 4]>::try_from(b).ok())
-            .map_or(0, u32::from_be_bytes)
+        png.get(at..at + 4).and_then(|b| <[u8; 4]>::try_from(b).ok()).map_or(0, u32::from_be_bytes)
     };
     if png.len() >= 24 && png.get(0..8) == Some(&[0x89, b'P', b'N', b'G', 0x0D, 0x0A, 0x1A, 0x0A]) {
         (be32(16), be32(20))
