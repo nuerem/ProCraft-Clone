@@ -6,6 +6,7 @@ import android.content.Context
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -13,8 +14,10 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.foundation.verticalScroll
@@ -29,6 +32,8 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.TextStyle
@@ -42,6 +47,26 @@ import io.github.artcraftandroid.procraft.tr
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
+
+private val McpText = Color.Unspecified
+private val McpDim = Color(0xFF8A8A8A)
+private val McpRow = Color(0xFF808080).copy(alpha = 0.22f)
+private val McpAccent = Color(0xFF0076FD)
+
+@Composable
+private fun McpSwitch(checked: Boolean, enabled: Boolean) {
+    val track = when {
+        !enabled -> McpRow
+        checked -> McpAccent
+        else -> McpRow
+    }
+    Box(
+        Modifier.width(52.dp).height(28.dp).clip(RoundedCornerShape(14.dp)).background(track).padding(3.dp),
+        contentAlignment = if (checked) Alignment.CenterEnd else Alignment.CenterStart,
+    ) {
+        Box(Modifier.size(22.dp).clip(CircleShape).background(Color.White))
+    }
+}
 
 /** Actions › Prefs › MCP Server: opt-in toggle, status, port, LAN reach, token. */
 @Composable
@@ -107,25 +132,25 @@ internal fun McpDialog(onDismiss: () -> Unit) {
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
                     Column(Modifier.weight(1f)) {
-                        Text(tr("Enable MCP Server"), color = Pc.Text, fontSize = 16.sp, fontWeight = FontWeight.Medium)
+                        Text(tr("Enable MCP Server"), color = McpText, fontSize = 16.sp, fontWeight = FontWeight.Medium)
                         Text(
                             if (status.running) tr("Running on port {0}", status.port.toString()) else tr("Stopped"),
-                            color = if (status.running) Pc.Accent else Pc.TextDim,
+                            color = if (status.running) McpAccent else McpDim,
                             fontSize = 13.sp,
                         )
                     }
-                    Switch(checked = enabled, enabled = !busy)
+                    McpSwitch(checked = enabled, enabled = !busy)
                 }
 
                 if (status.running) {
                     Spacer(Modifier.height(10.dp))
-                    Text(tr("Connect an MCP client to one of these URLs:"), color = Pc.TextDim, fontSize = 13.sp)
+                    Text(tr("Connect an MCP client to one of these URLs:"), color = McpDim, fontSize = 13.sp)
                     status.urls.forEach { url ->
-                        Text(url, color = Pc.Text, fontSize = 13.sp, fontFamily = FontFamily.Monospace, modifier = Modifier.padding(top = 3.dp))
+                        Text(url, color = McpText, fontSize = 13.sp, fontFamily = FontFamily.Monospace, modifier = Modifier.padding(top = 3.dp))
                     }
                     Text(
                         tr("Send the token below as an Authorization: Bearer header."),
-                        color = Pc.TextDim,
+                        color = McpDim,
                         fontSize = 12.sp,
                         modifier = Modifier.padding(top = 6.dp),
                     )
@@ -133,14 +158,14 @@ internal fun McpDialog(onDismiss: () -> Unit) {
 
                 Spacer(Modifier.height(14.dp))
                 Row(verticalAlignment = Alignment.CenterVertically) {
-                    Text(tr("Port"), color = Pc.Text, fontSize = 15.sp, modifier = Modifier.weight(1f))
+                    Text(tr("Port"), color = McpText, fontSize = 15.sp, modifier = Modifier.weight(1f))
                     BasicTextField(
                         value = portText,
                         onValueChange = { value -> portText = value.filter { it.isDigit() }.take(5) },
                         singleLine = true,
-                        textStyle = TextStyle(color = Pc.Text, fontSize = 15.sp),
-                        cursorBrush = SolidColor(Pc.Accent),
-                        modifier = Modifier.width(78.dp).background(Pc.Row, RoundedCornerShape(8.dp)).padding(horizontal = 10.dp, vertical = 7.dp),
+                        textStyle = TextStyle(color = McpText, fontSize = 15.sp),
+                        cursorBrush = SolidColor(McpAccent),
+                        modifier = Modifier.width(78.dp).background(McpRow, RoundedCornerShape(8.dp)).padding(horizontal = 10.dp, vertical = 7.dp),
                     )
                     Spacer(Modifier.width(8.dp))
                     TextButton(onClick = { applyPort(restart = true) }, enabled = !busy) { Text(tr("Apply")) }
@@ -168,27 +193,27 @@ internal fun McpDialog(onDismiss: () -> Unit) {
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
                     Column(Modifier.weight(1f)) {
-                        Text(tr("Allow LAN connections"), color = Pc.Text, fontSize = 15.sp)
-                        Text(tr("Reachable from other devices on this network; keep the token private."), color = Pc.TextDim, fontSize = 12.sp)
+                        Text(tr("Allow LAN connections"), color = McpText, fontSize = 15.sp)
+                        Text(tr("Reachable from other devices on this network; keep the token private."), color = McpDim, fontSize = 12.sp)
                     }
-                    Switch(checked = allowLan, enabled = !busy)
+                    McpSwitch(checked = allowLan, enabled = !busy)
                 }
 
                 Spacer(Modifier.height(14.dp))
-                Text(tr("Access token"), color = Pc.Text, fontSize = 15.sp)
+                Text(tr("Access token"), color = McpText, fontSize = 15.sp)
                 Text(
                     status.token.ifEmpty { tr("Generated when the server is enabled") },
-                    color = if (status.token.isEmpty()) Pc.TextDim else Pc.Text,
+                    color = if (status.token.isEmpty()) McpDim else McpText,
                     fontSize = 13.sp,
                     fontFamily = FontFamily.Monospace,
-                    modifier = Modifier.fillMaxWidth().padding(top = 4.dp).background(Pc.Row, RoundedCornerShape(8.dp)).padding(10.dp),
+                    modifier = Modifier.fillMaxWidth().padding(top = 4.dp).background(McpRow, RoundedCornerShape(8.dp)).padding(10.dp),
                 )
                 Row(horizontalArrangement = Arrangement.End, modifier = Modifier.fillMaxWidth().padding(top = 4.dp)) {
                     TextButton(
                         enabled = status.token.isNotEmpty(),
                         onClick = {
                             val clipboard = context.getSystemService(Context.CLIPBOARD_SERVICE) as? ClipboardManager
-                            clipboard?.setPrimaryClip(ClipData.newPlainText("ProCraft MCP token", status.token))
+                            clipboard?.setPrimaryClip(ClipData.newPlainText(tr("ProCraft MCP token"), status.token))
                         },
                     ) { Text(tr("Copy")) }
                     TextButton(
@@ -209,12 +234,12 @@ internal fun McpDialog(onDismiss: () -> Unit) {
                 }
 
                 error?.let { message ->
-                    Text(message, color = Pc.Accent, fontSize = 12.sp, modifier = Modifier.padding(top = 8.dp))
+                    Text(message, color = McpAccent, fontSize = 12.sp, modifier = Modifier.padding(top = 8.dp))
                 }
                 if (!enabled) {
                     Text(
                         tr("The server is off by default and listens only on this device unless LAN access is on."),
-                        color = Pc.TextDim,
+                        color = McpDim,
                         fontSize = 12.sp,
                         modifier = Modifier.padding(top = 10.dp),
                     )

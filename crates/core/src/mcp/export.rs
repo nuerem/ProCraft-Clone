@@ -11,8 +11,8 @@ use serde_json::{Map, Value, json};
 use super::args::{self, Args};
 use super::util;
 use super::{CoreMcpBackend, canvas};
-use crate::layers::ThumbnailImage;
 use crate::TimeLapse;
+use crate::layers::ThumbnailImage;
 
 fn temp_path(prefix: &str, ext: &str) -> String {
     let nanos = SystemTime::now().duration_since(UNIX_EPOCH).map_or(0, |d| d.as_nanos());
