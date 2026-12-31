@@ -1,7 +1,7 @@
 # Android release pipeline: builds signed arm64-v8a APKs for ProCraft (full) and ProCraft Pocket.
 #
-# A pushed version tag (v*) runs the Rust tests, builds both release APKs, verifies their
-# signatures, and publishes a GitHub Release with generated notes and SHA-256 checksums.
+# A pushed version tag (v*) builds both release APKs, verifies their signatures, and publishes
+# a GitHub Release with generated notes and SHA-256 checksums.
 #
 # A manual run (Actions > Android Release > Run workflow) builds the same APKs and keeps them as
 # workflow artifacts. Give it a version, or a tag plus "publish" to also create a GitHub Release.
@@ -87,7 +87,6 @@ jobs:
             release_tag="$GITHUB_REF_NAME"
             if [ -z "$version" ]; then
               version="${release_tag#v}"
-              version="${version%%-*}"
               version="${version%%+*}"
             fi
             publish=true
@@ -103,7 +102,6 @@ jobs:
             fi
             if [ -z "$version" ]; then
               version="${release_tag#v}"
-              version="${version%%-*}"
               version="${version%%+*}"
             fi
           elif [ -n "${INPUT_TAG:-}" ]; then
@@ -113,7 +111,6 @@ jobs:
           if [ -z "$version" ]; then
             if [ -n "${INPUT_TAG:-}" ]; then
               version="${INPUT_TAG#v}"
-              version="${version%%-*}"
               version="${version%%+*}"
             else
               version="$(sed -n 's/^procraft\.version=//p' android/gradle.properties | tr -d '\r' | head -n 1)"
@@ -121,6 +118,7 @@ jobs:
           fi
           version="$(printf '%s' "$version" | tr -d '[:space:]')"
           version="${version#v}"
+          version="${version%%+*}"
           if ! printf '%s' "$version" | grep -Eq '^[0-9]+\.[0-9]+\.[0-9]+(-[0-9A-Za-z-]+(\.[0-9A-Za-z-]+)*)?$'; then
             echo "::error::version '$version' is not a version like 1.2.3"
             exit 1
@@ -182,11 +180,6 @@ jobs:
       - uses: Swatinem/rust-cache@v2
         with:
           key: android-release
-
-      - name: Rust tests
-        # As in ci.yml, the Linux WebKitGTK view needs system headers and X11; the workspace
-        # includes procraft-core and procraft-mcp tests.
-        run: cargo test --workspace --exclude procraft-web-view
 
       - name: Install cargo-ndk
         run: cargo install cargo-ndk --version 4.1.2 --locked

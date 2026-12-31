@@ -19,8 +19,9 @@ val rustAbis: List<String> =
 val minApi = 26
 
 // The app's version name comes from, in order: an explicit -Pprocraft.version or PROCRAFT_VERSION
-// (the way a workflow passes a version), the git tag in GitHub Actions (v1.2.3 and v1.2.3-anything
-// both name 1.2.3), else gradle.properties' procraft.version. The version code follows from the
+// (the way a workflow passes a version), the git tag in GitHub Actions (v1.2.3 names 1.2.3,
+// v1.2.3-beta.1 names 1.2.3-beta.1; build metadata is dropped), else gradle.properties'
+// procraft.version. The version code follows from the
 // version name (0.0.1-beta → 101, 0.0.1-beta.2 → 102, 0.0.1 → 199, 0.1.0-beta → 10001), so a
 // pre-release comes before its release and every release before the next version's pre-releases;
 // times ten plus the ABI of a one-ABI build (armeabi-v7a 1, arm64-v8a 2, x86_64 3; 0 for several),
@@ -36,7 +37,8 @@ val listedVersion: String = providers.gradleProperty("procraft.version").get()
 val listedVersionCode: String? = providers.gradleProperty("procraft.versionCode").orNull
 
 fun versionFromTag(tag: String): String? =
-    Regex("""^v?(\d+\.\d+\.\d+)(?:[-+].*)?$""").matchEntire(tag.trim())?.groupValues?.get(1)
+    Regex("""^v?(\d+\.\d+\.\d+(?:-[0-9A-Za-z.-]+)?)(?:\+[0-9A-Za-z.-]+)?$""")
+        .matchEntire(tag.trim())?.groupValues?.get(1)
 
 val tagVersion: String? = run {
     val refType = providers.environmentVariable("GITHUB_REF_TYPE").orNull

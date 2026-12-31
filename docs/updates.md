@@ -38,10 +38,11 @@ experiments and for CI's unsigned release/lint job. Debug builds are unaffected.
 ### Versioning
 
 - `versionName` comes from, in order: `-Pprocraft.version`, `PROCRAFT_VERSION`, a git tag in
-  CI (`v1.2.3`; any `-suffix` such as `-beta.1` is dropped from the name, as upstream's version
-  check does), then the `procraft.version` property in `android/gradle.properties`. The release
-  workflow sets it from the pushed tag (or the `version` input) the same way: `v1.2.3` → `1.2.3`
-  and `v1.2.3-beta.1` → `1.2.3`.
+  CI (`v1.2.3` names `1.2.3`, `v1.2.3-beta.1` names `1.2.3-beta.1`, build metadata after `+` is
+  dropped), then the `procraft.version` property in `android/gradle.properties`. The release
+  workflow sets it from the pushed tag (or the `version`/`tag` input) the same way, so a tagged
+  prerelease keeps its suffix in `versionName` and `versionCode` (`-beta` and `-beta.1` rank below
+  the final release).
 - `versionCode` is computed monotonically from the version name:
   `base = ((major * 100 + minor) * 100 + patch) * 100 + pre`, where `pre` is `99` for a final
   release and the numeric pre-release suffix (or `1` when there is none; `1..98` is allowed).
@@ -59,9 +60,9 @@ experiments and for CI's unsigned release/lint job. Debug builds are unaffected.
 
 `.github/workflows/android-release.yml` runs on:
 
-- **Push of a version tag matching `v*`** — runs the Rust workspace tests, builds both signed
-  `arm64-v8a` APKs, verifies their signatures, generates release notes and publishes a GitHub
-  Release with the APKs and `SHA256SUMS.txt`.
+- **Push of a version tag matching `v*`** — builds both signed `arm64-v8a` APKs, verifies
+  their signatures, generates release notes and publishes a GitHub Release with the APKs and
+  `SHA256SUMS.txt`.
 - **Manual dispatch** (`workflow_dispatch`) — dry-run by default: builds the same signed APKs and
   uploads them as workflow artifacts. Optional inputs: `version`, `tag`, `pocket_version`, `notes`,
   and `publish` (set true to also create a GitHub Release for `tag` or `v<version>`).
@@ -71,9 +72,8 @@ What the workflow does:
 1. Refuses to run if any `.jks`, `.keystore`, `.p12` or `.pfx` file is tracked in git.
 2. Resolves the version/tag and checks the four signing secrets (legacy `PROCRAFT_*` names are
    accepted too).
-3. Sets JDK 17, Rust `aarch64-linux-android`, runs `cargo test --workspace --exclude
-   procraft-web-view` (WebKitGTK is not installed on the runner), installs `cargo-ndk` 4.1.2 and
-   Android SDK/NDK `29.0.14206865`.
+3. Sets JDK 17, Rust `aarch64-linux-android`, installs `cargo-ndk` 4.1.2 and Android
+   SDK/NDK `29.0.14206865`.
 4. Decodes the keystore into `$RUNNER_TEMP` (outside the checkout, `0600`).
 5. Runs `:app:assembleFullRelease :app:assemblePocketRelease` with
    `-Pprocraft.abis=arm64-v8a`, naming the outputs
