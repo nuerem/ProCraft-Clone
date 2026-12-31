@@ -1,3 +1,4 @@
+// i18n: literal file — MCP tool errors are English protocol responses, not UI text.
 //! Export tools: still images, animation (GIF/APNG/MP4) and recorded timelapse.
 
 use std::path::Path;
@@ -10,8 +11,8 @@ use serde_json::{Map, json};
 use super::args::{self, Args};
 use super::util;
 use super::{CoreMcpBackend, canvas};
-use crate::{CanvasSession, TimeLapse};
 use crate::layers::ThumbnailImage;
+use crate::{CanvasSession, TimeLapse};
 
 fn temp_path(prefix: &str, ext: &str) -> String {
     let nanos = SystemTime::now().duration_since(UNIX_EPOCH).map_or(0, |d| d.as_nanos());
@@ -166,17 +167,11 @@ fn write_apng(path: &str, w: u32, h: u32, frames: &[Vec<u8>], fps: f32) -> Resul
             encoder
                 .set_animated(frames.len() as u32, 0)
                 .map_err(|e| ToolError::new(format!("APNG encoding failed: {e}")))?;
-            encoder
-                .set_frame_delay(delay, 1000)
-                .map_err(|e| ToolError::new(format!("APNG encoding failed: {e}")))?;
+            encoder.set_frame_delay(delay, 1000).map_err(|e| ToolError::new(format!("APNG encoding failed: {e}")))?;
         }
-        let mut writer = encoder
-            .write_header()
-            .map_err(|e| ToolError::new(format!("APNG encoding failed: {e}")))?;
+        let mut writer = encoder.write_header().map_err(|e| ToolError::new(format!("APNG encoding failed: {e}")))?;
         for frame in frames {
-            writer
-                .write_image_data(frame)
-                .map_err(|e| ToolError::new(format!("APNG encoding failed: {e}")))?;
+            writer.write_image_data(frame).map_err(|e| ToolError::new(format!("APNG encoding failed: {e}")))?;
         }
     }
     util::write_file_bytes(path, &out)
@@ -226,7 +221,9 @@ fn export_timelapse(backend: &CoreMcpBackend, args: &Args) -> ToolResult {
             None
         })
         .ok_or_else(|| {
-            ToolError::new("No artwork folder is known; open the artwork from the gallery before exporting its timelapse")
+            ToolError::new(
+                "No artwork folder is known; open the artwork from the gallery before exporting its timelapse",
+            )
         })?;
     let ext = if format == "gif" { "gif" } else { "png" };
     let path = path_arg.clone().unwrap_or_else(|| temp_path("timelapse", ext));
@@ -248,10 +245,7 @@ fn export_timelapse(backend: &CoreMcpBackend, args: &Args) -> ToolResult {
     let longest = fw.max(fh);
     let (tw, th) = if max_side > 0 && longest > max_side {
         let scale = max_side as f32 / longest as f32;
-        (
-            ((fw as f32 * scale).round() as u32).max(1),
-            ((fh as f32 * scale).round() as u32).max(1),
-        )
+        (((fw as f32 * scale).round() as u32).max(1), ((fh as f32 * scale).round() as u32).max(1))
     } else {
         (fw, fh)
     };

@@ -1,3 +1,4 @@
+// i18n: literal file — MCP tool errors are English protocol responses, not UI text.
 //! Plugin tools: list, enable/disable, inspect and change controls.
 
 use std::path::Path;
@@ -5,9 +6,9 @@ use std::path::Path;
 use procraft_mcp::{ToolError, ToolResult};
 use serde_json::{Value, json};
 
+use super::CoreMcpBackend;
 use super::args::{self, Args};
 use super::util;
-use super::CoreMcpBackend;
 use crate::plugins::{
     PluginAction, PluginControl, PluginFileKind, PluginInfo, PluginPlace, PluginSlider, PluginSource,
 };
@@ -194,12 +195,9 @@ fn get_controls(backend: &CoreMcpBackend, args: &Args) -> ToolResult {
             if place == PluginPlace::Card {
                 controls.iter().map(control_json).collect()
             } else {
-                let allowed: Vec<String> = backend.plugins.controls_in(place).iter().map(|c| c.key().to_owned()).collect();
-                controls
-                    .iter()
-                    .filter(|c| allowed.contains(&c.key().to_owned()))
-                    .map(control_json)
-                    .collect()
+                let allowed: Vec<String> =
+                    backend.plugins.controls_in(place).iter().map(|c| c.key().to_owned()).collect();
+                controls.iter().filter(|c| allowed.contains(&c.key().to_owned())).map(control_json).collect()
             }
         } else {
             controls.iter().map(control_json).collect()
@@ -251,10 +249,7 @@ fn all_controls(plugins: &Plugins) -> Vec<PluginControl> {
 fn find_control(plugins: &Plugins, id: &str, key: &str) -> (String, Option<PluginControl>) {
     let prefixed = if key.starts_with(&format!("{id}.")) { key.to_owned() } else { format!("{id}.{key}") };
     let controls = all_controls(plugins);
-    let direct = controls
-        .iter()
-        .find(|c| c.key() == key || c.key() == prefixed)
-        .cloned();
+    let direct = controls.iter().find(|c| c.key() == key || c.key() == prefixed).cloned();
     let resolved = match &direct {
         Some(c) => c.key().to_owned(),
         None => prefixed,
@@ -265,9 +260,16 @@ fn find_control(plugins: &Plugins, id: &str, key: &str) -> (String, Option<Plugi
 fn parse_colour(value: &Value) -> Result<[f32; 3], ToolError> {
     let (h, s, b) = match value {
         Value::Array(items) if items.len() >= 3 => {
-            let h = items.first().and_then(Value::as_f64).ok_or_else(|| ToolError::invalid_params("colour needs numbers"))? as f32;
-            let s = items.get(1).and_then(Value::as_f64).ok_or_else(|| ToolError::invalid_params("colour needs numbers"))? as f32;
-            let b = items.get(2).and_then(Value::as_f64).ok_or_else(|| ToolError::invalid_params("colour needs numbers"))? as f32;
+            let h = items
+                .first()
+                .and_then(Value::as_f64)
+                .ok_or_else(|| ToolError::invalid_params("colour needs numbers"))? as f32;
+            let s =
+                items.get(1).and_then(Value::as_f64).ok_or_else(|| ToolError::invalid_params("colour needs numbers"))?
+                    as f32;
+            let b =
+                items.get(2).and_then(Value::as_f64).ok_or_else(|| ToolError::invalid_params("colour needs numbers"))?
+                    as f32;
             (h, s, b)
         }
         Value::Object(map) => {
@@ -310,9 +312,7 @@ fn set_switch_control(plugins: &Plugins, key: &str, args: &Args) -> Result<Value
 
 fn set_slider_control(plugins: &Plugins, key: &str, args: &Args) -> Result<Value, ToolError> {
     let value = control_value(args, "slider")?;
-    let number = value
-        .as_f64()
-        .ok_or_else(|| ToolError::invalid_params("Slider value must be a number"))? as f32;
+    let number = value.as_f64().ok_or_else(|| ToolError::invalid_params("Slider value must be a number"))? as f32;
     match plugins.set_slider(key.to_owned(), number) {
         Some(v) => Ok(json!(v)),
         None => Err(ToolError::not_found(format!("Plugin slider not found: {key}"))),
@@ -349,17 +349,17 @@ fn set_texture_control(plugins: &Plugins, key: &str, args: &Args) -> Result<Valu
     }
 }
 
-fn set_path_control(plugins: &Plugins, key: &str, control: Option<&PluginControl>, kind: &str, args: &Args) -> Result<Value, ToolError> {
+fn set_path_control(
+    plugins: &Plugins,
+    key: &str,
+    control: Option<&PluginControl>,
+    kind: &str,
+    args: &Args,
+) -> Result<Value, ToolError> {
     let value = control_value(args, "file/folder")?;
-    let path = value
-        .as_str()
-        .ok_or_else(|| ToolError::invalid_params("File/folder value must be a path string"))?;
-    let name = Path::new(path)
-        .file_name()
-        .and_then(|s| s.to_str())
-        .filter(|s| !s.is_empty())
-        .unwrap_or("Folder")
-        .to_owned();
+    let path = value.as_str().ok_or_else(|| ToolError::invalid_params("File/folder value must be a path string"))?;
+    let name =
+        Path::new(path).file_name().and_then(|s| s.to_str()).filter(|s| !s.is_empty()).unwrap_or("Folder").to_owned();
     let Some(control) = control else {
         return Err(ToolError::not_found(format!("Plugin control not found: {key}")));
     };
@@ -425,9 +425,7 @@ fn set_control(backend: &CoreMcpBackend, args: &Args) -> ToolResult {
         "slider" => set_slider_control(&backend.plugins, &key, args)?,
         "colour" | "color" => set_colour_control(&backend.plugins, &key, args)?,
         "texture" => set_texture_control(&backend.plugins, &key, args)?,
-        "text" | "file" | "folder" => {
-            set_path_control(&backend.plugins, &key, control.as_ref(), kind, args)?
-        }
+        "text" | "file" | "folder" => set_path_control(&backend.plugins, &key, control.as_ref(), kind, args)?,
         other => return Err(ToolError::invalid_params(format!("Unknown plugin control kind: {other}"))),
     };
     let current = all_controls(&backend.plugins)

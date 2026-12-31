@@ -1,3 +1,4 @@
+// i18n: literal file — MCP tool errors are English protocol responses, not UI text.
 //! Input tools: pointer events, taps, strokes, gestures and keyboard shortcuts.
 
 use procraft_mcp::{ToolError, ToolResult};
@@ -209,18 +210,17 @@ fn pointer_cancel(backend: &CoreMcpBackend, args: &Args) -> ToolResult {
     args::json(json!({ "ok": true, "id": id, "commands": touch_commands_json(&commands) }))
 }
 
-fn tap_with(backend: &CoreMcpBackend, session: &CanvasSession, x: f32, y: f32, kind: PointerKind, at: f64) -> Vec<TouchCommand> {
+fn tap_with(
+    backend: &CoreMcpBackend,
+    session: &CanvasSession,
+    x: f32,
+    y: f32,
+    kind: PointerKind,
+    at: f64,
+) -> Vec<TouchCommand> {
     let id = backend.fresh_pointer_id();
     let (wx, wy) = canvas_to_window(session, x, y);
-    let down = PointerRecord {
-        kind,
-        x: wx,
-        y: wy,
-        pressure: 1.0,
-        tilt: 0.0,
-        orientation: 0.0,
-        time_ms: at,
-    };
+    let down = PointerRecord { kind, x: wx, y: wy, pressure: 1.0, tilt: 0.0, orientation: 0.0, time_ms: at };
     let mut out = session.touch_down(id, kind, vec![make_sample(&down)]);
     apply_touch_commands(session, &out);
     let up = PointerRecord { time_ms: at + 40.0, ..down };
@@ -264,15 +264,7 @@ fn long_press(backend: &CoreMcpBackend, args: &Args) -> ToolResult {
     let id = backend.fresh_pointer_id();
     let (wx, wy) = canvas_to_window(&session, x, y);
     let at = backend.tick_ms();
-    let rec = PointerRecord {
-        kind,
-        x: wx,
-        y: wy,
-        pressure: 1.0,
-        tilt: 0.0,
-        orientation: 0.0,
-        time_ms: at,
-    };
+    let rec = PointerRecord { kind, x: wx, y: wy, pressure: 1.0, tilt: 0.0, orientation: 0.0, time_ms: at };
     let mut commands = session.touch_down(id, kind, vec![make_sample(&rec)]);
     commands.extend(session.touch_tick(at + f64::from(duration)));
     commands.extend(session.touch_up(id, vec![PenSample { time_ms: at + f64::from(duration), ..make_sample(&rec) }]));
@@ -282,8 +274,8 @@ fn long_press(backend: &CoreMcpBackend, args: &Args) -> ToolResult {
 
 fn stroke(backend: &CoreMcpBackend, args: &Args) -> ToolResult {
     let session = backend.session()?;
-    let items = args::opt_array(args, "points")?
-        .ok_or_else(|| ToolError::invalid_params("Missing required array `points`"))?;
+    let items =
+        args::opt_array(args, "points")?.ok_or_else(|| ToolError::invalid_params("Missing required array `points`"))?;
     if items.is_empty() {
         return Err(ToolError::invalid_params("`points` must not be empty"));
     }
@@ -371,7 +363,9 @@ fn gesture(backend: &CoreMcpBackend, args: &Args) -> ToolResult {
                     undone.push(String::new());
                 }
             }
-            args::json(json!({ "ok": true, "gesture": name, "undone": undone.len(), "history": history_summary(&session) }))
+            args::json(
+                json!({ "ok": true, "gesture": name, "undone": undone.len(), "history": history_summary(&session) }),
+            )
         }
         "three_finger_redo" => {
             let mut redone = Vec::new();
@@ -382,7 +376,9 @@ fn gesture(backend: &CoreMcpBackend, args: &Args) -> ToolResult {
                     redone.push(String::new());
                 }
             }
-            args::json(json!({ "ok": true, "gesture": name, "redone": redone.len(), "history": history_summary(&session) }))
+            args::json(
+                json!({ "ok": true, "gesture": name, "redone": redone.len(), "history": history_summary(&session) }),
+            )
         }
         "quickshape_snap_hold" => quickshape_snap_hold(backend, &session, args),
         "scrub_to_clear" => {
@@ -442,7 +438,13 @@ fn quickshape_snap_hold(backend: &CoreMcpBackend, session: &CanvasSession, args:
     commands.extend(session.touch_move(id, mids));
     commands.extend(session.touch_tick(t + 1200.0));
     let snapped = session.quickshape_hold().map(|info| format!("{:?}", info.kind));
-    commands.extend(session.touch_up(id, vec![PenSample { time_ms: t + 1220.0, ..PenSample { x: end.0, y: end.1, pressure: 1.0, tilt: 0.0, orientation: 0.0, time_ms: t, roll: 0.0 } }]));
+    commands.extend(session.touch_up(
+        id,
+        vec![PenSample {
+            time_ms: t + 1220.0,
+            ..PenSample { x: end.0, y: end.1, pressure: 1.0, tilt: 0.0, orientation: 0.0, time_ms: t, roll: 0.0 }
+        }],
+    ));
     apply_touch_commands(session, &commands);
     let shape = snapped.or_else(|| session.quickshape_last().map(|info| format!("{:?}", info.kind)));
     args::json(json!({

@@ -1,3 +1,4 @@
+// i18n: literal file — MCP tool errors are English protocol responses, not UI text.
 //! Transform and recolor tools.
 
 use procraft_mcp::{ToolError, ToolResult};
@@ -6,9 +7,7 @@ use serde_json::{Value, json};
 use super::args::{self, Args};
 use super::canvas_to_window;
 use super::{CoreMcpBackend, canvas};
-use crate::{
-    CanvasSession, TransformAction, TransformBox, TransformHandle, TransformKind,
-};
+use crate::{CanvasSession, TransformAction, TransformBox, TransformHandle, TransformKind};
 
 fn box_json(session: &CanvasSession, b: &TransformBox) -> Value {
     let mut window_corners = Vec::new();

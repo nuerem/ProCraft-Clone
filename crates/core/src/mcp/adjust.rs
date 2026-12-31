@@ -1,3 +1,4 @@
+// i18n: literal file — MCP tool errors are English protocol responses, not UI text.
 //! Adjustment tools: apply and preview the full filter set.
 
 use procraft_mcp::{ImageBlock, ToolError, ToolOutput, ToolResult, base64_encode};
@@ -7,8 +8,8 @@ use super::args::{self, Args};
 use super::util;
 use super::{CoreMcpBackend, apply_touch_commands, canvas, canvas_to_window};
 use crate::{
-    Adjustment, AdjustShown, CanvasSession, ChromaticKind, GlitchKind, HalftoneKind, LiquifyKind, NoiseKind,
-    PenSample, PerspectiveKind, PointerKind,
+    AdjustShown, Adjustment, CanvasSession, ChromaticKind, GlitchKind, HalftoneKind, LiquifyKind, NoiseKind, PenSample,
+    PerspectiveKind, PointerKind,
 };
 
 fn adjustment_from_name(name: &str) -> Result<Adjustment, ToolError> {
@@ -251,7 +252,9 @@ fn parse_curve(value: &Value) -> Result<Vec<(f32, f32)>, ToolError> {
     };
     if items.iter().all(Value::is_number) {
         if items.len() % 2 != 0 || items.len() < 4 {
-            return Err(ToolError::invalid_params("Flat curve points need an even number of coordinates (at least two points)"));
+            return Err(ToolError::invalid_params(
+                "Flat curve points need an even number of coordinates (at least two points)",
+            ));
         }
         for pair in items.chunks_exact(2) {
             let x = pair.first().and_then(number).unwrap_or(0.0);
@@ -262,13 +265,27 @@ fn parse_curve(value: &Value) -> Result<Vec<(f32, f32)>, ToolError> {
         for item in items {
             let (x, y) = match item {
                 Value::Array(pair) if pair.len() >= 2 => {
-                    let x = pair.first().and_then(number).ok_or_else(|| ToolError::invalid_params("Curve point must have numeric x and y"))?;
-                    let y = pair.get(1).and_then(number).ok_or_else(|| ToolError::invalid_params("Curve point must have numeric x and y"))?;
+                    let x = pair
+                        .first()
+                        .and_then(number)
+                        .ok_or_else(|| ToolError::invalid_params("Curve point must have numeric x and y"))?;
+                    let y = pair
+                        .get(1)
+                        .and_then(number)
+                        .ok_or_else(|| ToolError::invalid_params("Curve point must have numeric x and y"))?;
                     (x, y)
                 }
                 Value::Object(map) => {
-                    let x = map.get("x").and_then(Value::as_f64).ok_or_else(|| ToolError::invalid_params("Curve point needs `x` and `y`"))? as f32;
-                    let y = map.get("y").and_then(Value::as_f64).ok_or_else(|| ToolError::invalid_params("Curve point needs `x` and `y`"))? as f32;
+                    let x = map
+                        .get("x")
+                        .and_then(Value::as_f64)
+                        .ok_or_else(|| ToolError::invalid_params("Curve point needs `x` and `y`"))?
+                        as f32;
+                    let y = map
+                        .get("y")
+                        .and_then(Value::as_f64)
+                        .ok_or_else(|| ToolError::invalid_params("Curve point needs `x` and `y`"))?
+                        as f32;
                     (x, y)
                 }
                 _ => return Err(ToolError::invalid_params("Curve points must be [x, y] pairs or {x, y} objects")),
@@ -298,15 +315,33 @@ fn parse_curve(value: &Value) -> Result<Vec<(f32, f32)>, ToolError> {
 fn parse_balance_channel(value: &Value, what: &str) -> Result<[f32; 3], ToolError> {
     let mut rgb = match value {
         Value::Array(items) if items.len() >= 3 => {
-            let r = items.first().and_then(number).ok_or_else(|| ToolError::invalid_params(format!("{what} must contain three numbers")))?;
-            let g = items.get(1).and_then(number).ok_or_else(|| ToolError::invalid_params(format!("{what} must contain three numbers")))?;
-            let b = items.get(2).and_then(number).ok_or_else(|| ToolError::invalid_params(format!("{what} must contain three numbers")))?;
+            let r = items
+                .first()
+                .and_then(number)
+                .ok_or_else(|| ToolError::invalid_params(format!("{what} must contain three numbers")))?;
+            let g = items
+                .get(1)
+                .and_then(number)
+                .ok_or_else(|| ToolError::invalid_params(format!("{what} must contain three numbers")))?;
+            let b = items
+                .get(2)
+                .and_then(number)
+                .ok_or_else(|| ToolError::invalid_params(format!("{what} must contain three numbers")))?;
             [r, g, b]
         }
         Value::Object(map) => {
-            let r = map.get("r").and_then(Value::as_f64).ok_or_else(|| ToolError::invalid_params(format!("{what} needs r, g, b")))? as f32;
-            let g = map.get("g").and_then(Value::as_f64).ok_or_else(|| ToolError::invalid_params(format!("{what} needs r, g, b")))? as f32;
-            let b = map.get("b").and_then(Value::as_f64).ok_or_else(|| ToolError::invalid_params(format!("{what} needs r, g, b")))? as f32;
+            let r = map
+                .get("r")
+                .and_then(Value::as_f64)
+                .ok_or_else(|| ToolError::invalid_params(format!("{what} needs r, g, b")))? as f32;
+            let g = map
+                .get("g")
+                .and_then(Value::as_f64)
+                .ok_or_else(|| ToolError::invalid_params(format!("{what} needs r, g, b")))? as f32;
+            let b = map
+                .get("b")
+                .and_then(Value::as_f64)
+                .ok_or_else(|| ToolError::invalid_params(format!("{what} needs r, g, b")))? as f32;
             [r, g, b]
         }
         _ => return Err(ToolError::invalid_params(format!("{what} must be [r, g, b] or {{r, g, b}}"))),
@@ -405,8 +440,10 @@ fn stroke_points(session: &CanvasSession, value: &Value, pressure: f32) -> Resul
                 out.push((wx, wy, p));
             }
             Value::Object(map) => {
-                let (x, y) = canvas_point(item).ok_or_else(|| ToolError::invalid_params("Stroke point needs x and y"))?;
-                let p = map.get("pressure").and_then(Value::as_f64).map(|v| v as f32).unwrap_or(pressure).clamp(0.0, 1.0);
+                let (x, y) =
+                    canvas_point(item).ok_or_else(|| ToolError::invalid_params("Stroke point needs x and y"))?;
+                let p =
+                    map.get("pressure").and_then(Value::as_f64).map(|v| v as f32).unwrap_or(pressure).clamp(0.0, 1.0);
                 let (wx, wy) = canvas_to_window(session, x, y);
                 out.push((wx, wy, p));
             }
@@ -474,7 +511,8 @@ fn configure(
             let amount = pf(params, "amount").unwrap_or(0.5);
             let origin = match params.and_then(|p| p.get("origin")) {
                 Some(value) => {
-                    let (x, y) = canvas_point(value).ok_or_else(|| ToolError::invalid_params("`origin` must be [x, y]"))?;
+                    let (x, y) =
+                        canvas_point(value).ok_or_else(|| ToolError::invalid_params("`origin` must be [x, y]"))?;
                     Some((x, y))
                 }
                 None => None,
@@ -488,11 +526,8 @@ fn configure(
                 None => shown.noise_kind,
             };
             let amount = pf(params, "amount").unwrap_or(0.5);
-            let base: [f32; 3] = if shown.noise.len() >= 3 {
-                [shown.noise[0], shown.noise[1], shown.noise[2]]
-            } else {
-                [0.0, 0.0, 0.7]
-            };
+            let base: [f32; 3] =
+                if shown.noise.len() >= 3 { [shown.noise[0], shown.noise[1], shown.noise[2]] } else { [0.0, 0.0, 0.7] };
             let noise = [
                 pf(params, "scale").unwrap_or(base[0]),
                 pf(params, "octaves").unwrap_or(base[1]),
@@ -542,11 +577,7 @@ fn configure(
             let amount = pf(params, "amount").unwrap_or(0.5);
             let dx = pf(params, "dx").unwrap_or(0.0);
             let dy = pf(params, "dy").unwrap_or(0.0);
-            let base: [f32; 2] = if shown.chroma.len() >= 2 {
-                [shown.chroma[0], shown.chroma[1]]
-            } else {
-                [0.0, 0.0]
-            };
+            let base: [f32; 2] = if shown.chroma.len() >= 2 { [shown.chroma[0], shown.chroma[1]] } else { [0.0, 0.0] };
             let a = pf(params, "a").unwrap_or(base[0]);
             let b = pf(params, "b").unwrap_or(base[1]);
             session.mcp_adjust_chroma(kind, amount, (dx, dy), [a, b]);
@@ -574,8 +605,15 @@ fn configure(
                 for stroke in strokes {
                     let (points_value, pressure) = match stroke {
                         Value::Object(map) => {
-                            let points = map.get("points").ok_or_else(|| ToolError::invalid_params("Liquify stroke needs `points`"))?;
-                            let pressure = map.get("pressure").and_then(Value::as_f64).map(|v| v as f32).unwrap_or(1.0).clamp(0.0, 1.0);
+                            let points = map
+                                .get("points")
+                                .ok_or_else(|| ToolError::invalid_params("Liquify stroke needs `points`"))?;
+                            let pressure = map
+                                .get("pressure")
+                                .and_then(Value::as_f64)
+                                .map(|v| v as f32)
+                                .unwrap_or(1.0)
+                                .clamp(0.0, 1.0);
                             (points, pressure)
                         }
                         other => (other, 1.0),
@@ -595,7 +633,8 @@ fn configure(
         }
         Adjustment::Clone => {
             if let Some(source) = params.and_then(|p| p.get("source")) {
-                let (x, y) = canvas_point(source).ok_or_else(|| ToolError::invalid_params("Clone `source` must be {x, y}"))?;
+                let (x, y) =
+                    canvas_point(source).ok_or_else(|| ToolError::invalid_params("Clone `source` must be {x, y}"))?;
                 let (wx, wy) = canvas_to_window(session, x, y);
                 session.adjustment_clone_move(wx, wy);
             }
@@ -606,8 +645,15 @@ fn configure(
                 for stroke in strokes {
                     let (points_value, pressure) = match stroke {
                         Value::Object(map) => {
-                            let points = map.get("points").ok_or_else(|| ToolError::invalid_params("Clone stroke needs `points`"))?;
-                            let pressure = map.get("pressure").and_then(Value::as_f64).map(|v| v as f32).unwrap_or(1.0).clamp(0.0, 1.0);
+                            let points = map
+                                .get("points")
+                                .ok_or_else(|| ToolError::invalid_params("Clone stroke needs `points`"))?;
+                            let pressure = map
+                                .get("pressure")
+                                .and_then(Value::as_f64)
+                                .map(|v| v as f32)
+                                .unwrap_or(1.0)
+                                .clamp(0.0, 1.0);
                             (points, pressure)
                         }
                         other => (other, 1.0),
@@ -633,7 +679,10 @@ fn configure(
                         .collect();
                     let Some(first) = samples.first().cloned() else { continue };
                     let rest = samples.get(1..).unwrap_or(&[]).to_vec();
-                    let last = rest.last().cloned().unwrap_or_else(|| PenSample { time_ms: first.time_ms + 16.0, ..first.clone() });
+                    let last = rest
+                        .last()
+                        .cloned()
+                        .unwrap_or_else(|| PenSample { time_ms: first.time_ms + 16.0, ..first.clone() });
                     let mut commands = session.touch_down(id, PointerKind::Stylus, vec![first]);
                     if !rest.is_empty() {
                         commands.extend(session.touch_move(id, rest));
@@ -643,7 +692,9 @@ fn configure(
                 }
             }
         }
-        Adjustment::Plugin => return Err(ToolError::invalid_params("Plugin filters are not adjusted through this tool")),
+        Adjustment::Plugin => {
+            return Err(ToolError::invalid_params("Plugin filters are not adjusted through this tool"));
+        }
     }
     Ok(())
 }
@@ -657,10 +708,7 @@ fn start_fresh(session: &CanvasSession, adjustment: Adjustment) -> Result<(), To
         session.adjustment_end(false);
     }
     if !session.adjustment_start(adjustment) {
-        return Err(ToolError::new(format!(
-            "Could not start {} on the current layer",
-            adjustment_name(adjustment)
-        )));
+        return Err(ToolError::new(format!("Could not start {} on the current layer", adjustment_name(adjustment))));
     }
     Ok(())
 }
@@ -690,9 +738,7 @@ fn apply(backend: &CoreMcpBackend, args: &Args) -> ToolResult {
 }
 
 fn png_dimensions(png: &[u8]) -> (u32, u32) {
-    let be32 = |at: usize| -> u32 {
-        png.get(at..at + 4).map_or(0, |b| u32::from_be_bytes([b[0], b[1], b[2], b[3]]))
-    };
+    let be32 = |at: usize| -> u32 { png.get(at..at + 4).map_or(0, |b| u32::from_be_bytes([b[0], b[1], b[2], b[3]])) };
     if png.len() >= 24 && png.get(0..8) == Some(&[0x89, b'P', b'N', b'G', 0x0D, 0x0A, 0x1A, 0x0A]) {
         (be32(16), be32(20))
     } else {
@@ -752,11 +798,7 @@ fn preview(backend: &CoreMcpBackend, args: &Args) -> ToolResult {
     if want_screenshot {
         let max_side = args::opt_u32(args, "max_side")?.unwrap_or(1024).clamp(1, 8192);
         let scope = args::opt_str(args, "scope")?.unwrap_or("canvas");
-        let png = if scope == "full_ui" {
-            backend.host.screenshot_png()
-        } else {
-            None
-        };
+        let png = if scope == "full_ui" { backend.host.screenshot_png() } else { None };
         let (png, actual_scope) = match png {
             Some(png) => (png, "full_ui"),
             None => {

@@ -1,9 +1,10 @@
+// i18n: literal file — MCP tool errors are English protocol responses, not UI text.
 //! Layer tools: list, create, group, duplicate, delete, reorder, properties, merge, clear, fill,
 //! invert, copy/paste and pixels.
 
 use procraft_engine::document::LayerId;
 use procraft_engine::geom::IRect;
-use procraft_mcp::{ImageBlock, ToolError, ToolResult, ToolOutput, base64_encode};
+use procraft_mcp::{ImageBlock, ToolError, ToolOutput, ToolResult, base64_encode};
 use serde_json::{Value, json};
 
 use super::args::{self, Args};
@@ -275,11 +276,7 @@ fn fill(args: &Args) -> ToolResult {
         Some(c) => c,
         None => {
             let c = s.color();
-            [
-                c.first().copied().unwrap_or(0.0),
-                c.get(1).copied().unwrap_or(0.0),
-                c.get(2).copied().unwrap_or(0.0),
-            ]
+            [c.first().copied().unwrap_or(0.0), c.get(1).copied().unwrap_or(0.0), c.get(2).copied().unwrap_or(0.0)]
         }
     };
     s.set_color(color[0], color[1], color[2]);
@@ -354,9 +351,8 @@ fn get_pixels(args: &Args) -> ToolResult {
     let s = session()?;
     let id = target_id(&s, args)?;
     require_layer(&s, id)?;
-    let image = s
-        .copy_layer_contents(id)
-        .ok_or_else(|| ToolError::new(format!("Could not read pixels of layer {id}")))?;
+    let image =
+        s.copy_layer_contents(id).ok_or_else(|| ToolError::new(format!("Could not read pixels of layer {id}")))?;
     let format = args::opt_str(args, "format")?.unwrap_or("png");
     match format {
         "raw" => {
@@ -405,8 +401,8 @@ fn set_pixels(args: &Args) -> ToolResult {
             let width = args::req_u32(args, "width")?;
             let height = args::req_u32(args, "height")?;
             let payload = b64.split_once(',').filter(|(h, _)| h.contains("base64")).map_or(b64, |(_, r)| r);
-            let bytes =
-                procraft_mcp::base64_decode(payload).map_err(|e| ToolError::invalid_params(format!("invalid base64: {e}")))?;
+            let bytes = procraft_mcp::base64_decode(payload)
+                .map_err(|e| ToolError::invalid_params(format!("invalid base64: {e}")))?;
             if bytes.len() != (width as usize).saturating_mul(height as usize).saturating_mul(4) {
                 return Err(ToolError::invalid_params("Raw RGBA length does not match width x height x 4"));
             }

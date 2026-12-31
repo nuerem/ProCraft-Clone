@@ -1,3 +1,4 @@
+// i18n: literal file — MCP tool errors are English protocol responses, not UI text.
 //! Undo/redo history tools.
 
 use procraft_mcp::ToolResult;

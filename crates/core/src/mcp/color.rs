@@ -1,3 +1,4 @@
+// i18n: literal file — MCP tool errors are English protocol responses, not UI text.
 //! Colour, eyedropper, flood fill and palettes.
 
 use procraft_mcp::{ToolError, ToolResult};
@@ -118,11 +119,7 @@ fn fill_drop(backend: &CoreMcpBackend, args: &Args) -> ToolResult {
         Some(c) => c,
         None => {
             let c = session.color();
-            [
-                c.first().copied().unwrap_or(0.0),
-                c.get(1).copied().unwrap_or(0.0),
-                c.get(2).copied().unwrap_or(0.0),
-            ]
+            [c.first().copied().unwrap_or(0.0), c.get(1).copied().unwrap_or(0.0), c.get(2).copied().unwrap_or(0.0)]
         }
     };
     if args::has(args, "color") {

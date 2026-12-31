@@ -1,3 +1,4 @@
+// i18n: literal file — MCP tool errors are English protocol responses, not UI text.
 //! The MCP backend over a real ProCraft session: tools, resources, batch rollback and the
 //! UniFFI [`McpServer`] lifecycle the apps drive.
 
@@ -25,9 +26,7 @@ use std::sync::{Arc, OnceLock, Weak};
 
 use parking_lot::Mutex;
 use procraft_mcp::transport::{HttpHandle, spawn_http};
-use procraft_mcp::{
-    Backend, ResourceContent, Server, ToolError, ToolOutput, ToolResult, generate_token,
-};
+use procraft_mcp::{Backend, ResourceContent, Server, ToolError, ToolOutput, ToolResult, generate_token};
 use serde_json::{Map, Value, json};
 
 use crate::gallery::ArtworkStore;
@@ -393,16 +392,12 @@ impl ServerInner {
         }
     }
 
-    fn start(
-        &mut self,
-        port: Option<u32>,
-        allow_lan: bool,
-        token: Option<String>,
-    ) -> Result<McpStatus, MobileError> {
+    fn start(&mut self, port: Option<u32>, allow_lan: bool, token: Option<String>) -> Result<McpStatus, MobileError> {
         self.stop_running();
         let requested = match port {
-            Some(p) => u16::try_from(p)
-                .map_err(|_| MobileError::File { reason: format!("MCP port {p} is out of range") })?,
+            Some(p) => {
+                u16::try_from(p).map_err(|_| MobileError::File { reason: format!("MCP port {p} is out of range") })?
+            }
             None => {
                 if self.port == 0 {
                     8765
@@ -515,4 +510,3 @@ impl McpServer {
         }
     }
 }
-

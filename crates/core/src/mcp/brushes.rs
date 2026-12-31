@@ -1,11 +1,12 @@
+// i18n: literal file — MCP tool errors are English protocol responses, not UI text.
 //! Brush tools: the library, current brush, selection, settings, import and test strokes.
 
 use procraft_mcp::{ImageBlock, ToolError, ToolOutput, ToolResult, base64_encode};
 use serde_json::{Map, Value, json};
 
+use super::CoreMcpBackend;
 use super::args::{self, Args};
 use super::util;
-use super::CoreMcpBackend;
 use crate::{BrushInfo, BrushSetInfo, CanvasSession};
 
 fn brush_json(b: &BrushInfo) -> Value {
@@ -188,12 +189,8 @@ fn duplicate(backend: &CoreMcpBackend, args: &Args) -> ToolResult {
         return Err(ToolError::new(format!("Could not duplicate brush {id}")));
     }
     let sets = session.brush_library();
-    let new_id = sets
-        .iter()
-        .flat_map(|s| s.brushes.iter())
-        .find(|b| !before.contains(&b.id))
-        .map(|b| b.id)
-        .unwrap_or(0);
+    let new_id =
+        sets.iter().flat_map(|s| s.brushes.iter()).find(|b| !before.contains(&b.id)).map(|b| b.id).unwrap_or(0);
     args::json(json!({
         "ok": true,
         "id": new_id,

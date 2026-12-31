@@ -1,21 +1,16 @@
+// i18n: literal file — MCP tool errors are English protocol responses, not UI text.
 //! MCP resources and direct `batch.execute` support.
 
-use procraft_mcp::{
-    ImageBlock, ResourceBody, ResourceContent, ToolError, ToolOutput, ToolResult, base64_encode,
-};
+use procraft_mcp::{ImageBlock, ResourceBody, ResourceContent, ToolError, ToolOutput, ToolResult, base64_encode};
 use serde_json::{Map, Value, json};
 
 use super::args;
-use super::util;
 use super::gallery::entries_json;
-use super::{CoreMcpBackend, canvas, color, layers, brushes};
+use super::util;
+use super::{CoreMcpBackend, brushes, canvas, color, layers};
 
 fn text(uri: &str, mime: &str, value: Value) -> ResourceContent {
-    ResourceContent {
-        uri: uri.to_owned(),
-        mime_type: mime.to_owned(),
-        body: ResourceBody::Text(value.to_string()),
-    }
+    ResourceContent { uri: uri.to_owned(), mime_type: mime.to_owned(), body: ResourceBody::Text(value.to_string()) }
 }
 
 pub(crate) fn read(backend: &CoreMcpBackend, uri: &str) -> Result<ResourceContent, ToolError> {
@@ -43,9 +38,8 @@ pub(crate) fn read(backend: &CoreMcpBackend, uri: &str) -> Result<ResourceConten
         }
         "procraft://canvas/preview.png" => {
             let session = backend.session()?;
-            let image = session
-                .canvas_thumbnail(1024)
-                .ok_or_else(|| ToolError::new("Could not render a canvas preview"))?;
+            let image =
+                session.canvas_thumbnail(1024).ok_or_else(|| ToolError::new("Could not render a canvas preview"))?;
             let png = util::encode_thumbnail_png_limited(&image, 1024)?;
             Ok(ResourceContent {
                 uri: uri.to_owned(),

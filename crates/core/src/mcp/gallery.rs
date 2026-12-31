@@ -1,3 +1,4 @@
+// i18n: literal file — MCP tool errors are English protocol responses, not UI text.
 //! Gallery tools: list, create, open, close, duplicate, delete, rename, stacks and import.
 
 use std::sync::Arc;
@@ -5,11 +6,11 @@ use std::sync::Arc;
 use procraft_mcp::{ToolError, ToolResult};
 use serde_json::{Value, json};
 
+use super::CoreMcpBackend;
 use super::args::{self, Args};
 use super::util;
-use super::CoreMcpBackend;
-use crate::gallery::{GalleryArtwork, GalleryEntry};
 use crate::CanvasSession;
+use crate::gallery::{GalleryArtwork, GalleryEntry};
 
 fn artwork_json(a: &GalleryArtwork, stack: Option<&str>) -> Value {
     json!({
@@ -88,7 +89,12 @@ fn find_artwork(entries: &[GalleryEntry], dir: Option<&str>, name: Option<&str>)
     None
 }
 
-fn save_and_record(backend: &CoreMcpBackend, session: Arc<CanvasSession>, dir: String, name: Option<&str>) -> Result<(), ToolError> {
+fn save_and_record(
+    backend: &CoreMcpBackend,
+    session: Arc<CanvasSession>,
+    dir: String,
+    name: Option<&str>,
+) -> Result<(), ToolError> {
     if let Some(name) = name {
         let _ = session.set_name(name.to_owned());
     }
@@ -140,14 +146,7 @@ fn create_canvas(backend: &CoreMcpBackend, args: &Args) -> ToolResult {
     let visible = args::opt_bool_default(args, "background_visible", true)?;
     let name = args::opt_str(args, "name")?.map(str::to_owned);
     let title = name.clone().unwrap_or_else(|| "Untitled Artwork".to_owned());
-    let session = CanvasSession::new_custom(
-        width,
-        height,
-        dpi,
-        background.to_vec(),
-        visible,
-        title.clone(),
-    );
+    let session = CanvasSession::new_custom(width, height, dpi, background.to_vec(), visible, title.clone());
     super::prepare_session(&session);
     // Save once so the folder is a real artwork, then close/record it.
     let dir = backend.gallery.new_folder(None);
@@ -174,18 +173,15 @@ fn open(backend: &CoreMcpBackend, args: &Args) -> ToolResult {
     }
     let entries = backend.gallery.list(None);
     let found = find_artwork(&entries, dir_arg, name_arg).ok_or_else(|| {
-        ToolError::new(format!(
-            "Artwork not found in gallery: {}",
-            dir_arg.or(name_arg).unwrap_or_default()
-        ))
+        ToolError::new(format!("Artwork not found in gallery: {}", dir_arg.or(name_arg).unwrap_or_default()))
     })?;
     if let Some(current) = backend.current_session() {
         if let Some(dir) = backend.current_dir() {
             let _ = current.save(dir);
         }
     }
-    let session = CanvasSession::open(found.dir.clone())
-        .map_err(|e| ToolError::new(format!("could not open artwork: {e}")))?;
+    let session =
+        CanvasSession::open(found.dir.clone()).map_err(|e| ToolError::new(format!("could not open artwork: {e}")))?;
     super::prepare_session(&session);
     backend.set_current(Some(session), Some(found.dir.clone()));
     args::json(json!({
@@ -258,9 +254,9 @@ fn resolve_dirs(backend: &CoreMcpBackend, dirs: Option<&Vec<Value>>) -> Result<V
         let Some(text) = item.as_str() else {
             return Err(ToolError::invalid_params("`dirs` must contain folder names or strings"));
         };
-        if let Some(hit) = find_artwork(&entries, Some(text), None).or_else(|| {
-            all.iter().find(|a| a.name == text).cloned()
-        }) {
+        if let Some(hit) =
+            find_artwork(&entries, Some(text), None).or_else(|| all.iter().find(|a| a.name == text).cloned())
+        {
             out.push(hit.dir);
         } else if std::path::Path::new(text).exists() {
             out.push(text.to_owned());

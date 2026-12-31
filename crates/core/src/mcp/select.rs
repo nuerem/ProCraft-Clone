@@ -1,3 +1,4 @@
+// i18n: literal file — MCP tool errors are English protocol responses, not UI text.
 //! Selection tools: automatic, freehand, shape, feather, invert, clear and bounds.
 
 use procraft_mcp::{ToolError, ToolResult};
@@ -51,7 +52,9 @@ fn points_json(session: &CanvasSession, value: &Value) -> Result<Vec<f32>, ToolE
     // A flat list of numbers is accepted too.
     if items.iter().all(Value::is_number) {
         if items.len() < 4 || items.len() % 2 != 0 {
-            return Err(ToolError::invalid_params("`points` needs an even number of coordinates (at least two points)"));
+            return Err(ToolError::invalid_params(
+                "`points` needs an even number of coordinates (at least two points)",
+            ));
         }
         let mut out = Vec::with_capacity(items.len());
         for pair in items.chunks_exact(2) {
@@ -68,8 +71,8 @@ fn points_json(session: &CanvasSession, value: &Value) -> Result<Vec<f32>, ToolE
     }
     let mut out = Vec::with_capacity(items.len() * 2);
     for item in items {
-        let (x, y) = canvas_point(item)
-            .ok_or_else(|| ToolError::invalid_params("Each point must be [x, y] numbers"))?;
+        let (x, y) =
+            canvas_point(item).ok_or_else(|| ToolError::invalid_params("Each point must be [x, y] numbers"))?;
         let (wx, wy) = canvas_to_window(session, x, y);
         out.push(wx);
         out.push(wy);
@@ -112,9 +115,7 @@ fn automatic(backend: &CoreMcpBackend, args: &Args) -> ToolResult {
 
 fn freehand(backend: &CoreMcpBackend, args: &Args) -> ToolResult {
     let session = backend.session()?;
-    let points = args
-        .get("points")
-        .ok_or_else(|| ToolError::invalid_params("Missing required array `points`"))?;
+    let points = args.get("points").ok_or_else(|| ToolError::invalid_params("Missing required array `points`"))?;
     let flat = points_json(&session, points)?;
     let join = join_of(args)?;
     session.select_polygon(flat, join);

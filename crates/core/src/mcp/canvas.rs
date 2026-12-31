@@ -1,3 +1,4 @@
+// i18n: literal file — MCP tool errors are English protocol responses, not UI text.
 //! Canvas state, view, crop/resize, screenshot, guides, text and reference windows.
 
 use procraft_mcp::{ImageBlock, ToolError, ToolOutput, ToolResult, base64_encode};
@@ -138,9 +139,7 @@ fn screenshot(backend: &CoreMcpBackend, args: &Args) -> ToolResult {
 
 fn image_size(png: &[u8]) -> (u32, u32) {
     // PNG IHDR: width and height are big-endian u32 at bytes 16..24.
-    let be32 = |at: usize| -> u32 {
-        png.get(at..at + 4).map_or(0, |b| u32::from_be_bytes([b[0], b[1], b[2], b[3]]))
-    };
+    let be32 = |at: usize| -> u32 { png.get(at..at + 4).map_or(0, |b| u32::from_be_bytes([b[0], b[1], b[2], b[3]])) };
     if png.len() >= 24 && png.get(0..8) == Some(&[0x89, b'P', b'N', b'G', 0x0D, 0x0A, 0x1A, 0x0A]) {
         (be32(16), be32(20))
     } else {
@@ -453,8 +452,24 @@ fn text(backend: &CoreMcpBackend, args: &Args) -> ToolResult {
     };
     // Inspect only: an existing layer id with no changes asked for.
     let has_changes = [
-        "text", "x", "y", "width", "font", "style", "size", "kerning", "tracking", "leading", "opacity", "align",
-        "underline", "outline", "vertical", "all_caps", "color", "keep",
+        "text",
+        "x",
+        "y",
+        "width",
+        "font",
+        "style",
+        "size",
+        "kerning",
+        "tracking",
+        "leading",
+        "opacity",
+        "align",
+        "underline",
+        "outline",
+        "vertical",
+        "all_caps",
+        "color",
+        "keep",
     ]
     .iter()
     .any(|k| args::has(args, k));
@@ -694,9 +709,8 @@ fn reference_window(backend: &CoreMcpBackend, args: &Args) -> ToolResult {
                 Some(patch) => apply_reference_patch(base, patch)?,
                 None => base,
             };
-            let added = session
-                .add_reference_window(next)
-                .ok_or_else(|| ToolError::new("Could not add a reference window"))?;
+            let added =
+                session.add_reference_window(next).ok_or_else(|| ToolError::new("Could not add a reference window"))?;
             args::json(json!({
                 "ok": true,
                 "index": added,

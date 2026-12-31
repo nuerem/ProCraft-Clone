@@ -1,10 +1,11 @@
+// i18n: literal file — MCP tool errors are English protocol responses, not UI text.
 //! App preferences tools.
 
 use procraft_mcp::{ToolError, ToolResult};
 use serde_json::{Map, Value, json};
 
-use super::args::{self, Args};
 use super::CoreMcpBackend;
+use super::args::{self, Args};
 
 fn all_prefs(backend: &CoreMcpBackend) -> Map<String, Value> {
     backend.prefs.lock().clone()

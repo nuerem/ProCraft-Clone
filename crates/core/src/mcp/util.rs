@@ -1,3 +1,4 @@
+// i18n: literal file — MCP tool errors are English protocol responses, not UI text.
 //! Image and file helpers shared by the MCP tool handlers.
 
 use std::path::Path;
@@ -17,8 +18,7 @@ pub(crate) fn encode_png(width: u32, height: u32, rgba: &[u8]) -> Result<Vec<u8>
         let mut encoder = png::Encoder::new(&mut out, width, height);
         encoder.set_color(png::ColorType::Rgba);
         encoder.set_depth(png::BitDepth::Eight);
-        let mut writer =
-            encoder.write_header().map_err(|e| ToolError::new(format!("PNG encoding failed: {e}")))?;
+        let mut writer = encoder.write_header().map_err(|e| ToolError::new(format!("PNG encoding failed: {e}")))?;
         writer.write_image_data(rgba).map_err(|e| ToolError::new(format!("PNG encoding failed: {e}")))?;
     }
     Ok(out)
@@ -112,9 +112,5 @@ pub(crate) fn rgb_u32(color: [f32; 3]) -> u32 {
 
 /// sRGB 0..1 components from `0xRRGGBB`.
 pub(crate) fn u32_rgb(rgb: u32) -> [f32; 3] {
-    [
-        ((rgb >> 16) & 0xFF) as f32 / 255.0,
-        ((rgb >> 8) & 0xFF) as f32 / 255.0,
-        (rgb & 0xFF) as f32 / 255.0,
-    ]
+    [((rgb >> 16) & 0xFF) as f32 / 255.0, ((rgb >> 8) & 0xFF) as f32 / 255.0, (rgb & 0xFF) as f32 / 255.0]
 }

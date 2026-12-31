@@ -1,7 +1,8 @@
+// i18n: literal file — MCP tool errors are English protocol responses, not UI text.
 //! Typed access to MCP tool arguments, with clear `ToolError`s for missing or mistyped fields.
 
+use procraft_mcp::{ToolError, ToolOutput, ToolResult};
 use serde_json::{Map, Value};
-use procraft_mcp::{ToolError, ToolResult, ToolOutput};
 
 pub(crate) type Args = Map<String, Value>;
 
@@ -34,10 +35,7 @@ pub(crate) fn req_f64(args: &Args, key: &str) -> Result<f32, ToolError> {
 pub(crate) fn opt_bool(args: &Args, key: &str) -> Result<Option<bool>, ToolError> {
     match args.get(key) {
         None | Some(Value::Null) => Ok(None),
-        Some(v) => v
-            .as_bool()
-            .map(Some)
-            .ok_or_else(|| ToolError::invalid_params(format!("`{key}` must be a boolean"))),
+        Some(v) => v.as_bool().map(Some).ok_or_else(|| ToolError::invalid_params(format!("`{key}` must be a boolean"))),
     }
 }
 
@@ -64,10 +62,7 @@ pub(crate) fn req_str<'a>(args: &'a Args, key: &str) -> Result<&'a str, ToolErro
 pub(crate) fn opt_i64(args: &Args, key: &str) -> Result<Option<i64>, ToolError> {
     match args.get(key) {
         None | Some(Value::Null) => Ok(None),
-        Some(v) => v
-            .as_i64()
-            .map(Some)
-            .ok_or_else(|| ToolError::invalid_params(format!("`{key}` must be an integer"))),
+        Some(v) => v.as_i64().map(Some).ok_or_else(|| ToolError::invalid_params(format!("`{key}` must be an integer"))),
     }
 }
 
@@ -78,9 +73,9 @@ pub(crate) fn req_i64(args: &Args, key: &str) -> Result<i64, ToolError> {
 pub(crate) fn opt_u64(args: &Args, key: &str) -> Result<Option<u64>, ToolError> {
     match opt_i64(args, key)? {
         None => Ok(None),
-        Some(n) => u64::try_from(n)
-            .map(Some)
-            .map_err(|_| ToolError::invalid_params(format!("`{key}` must not be negative"))),
+        Some(n) => {
+            u64::try_from(n).map(Some).map_err(|_| ToolError::invalid_params(format!("`{key}` must not be negative")))
+        }
     }
 }
 

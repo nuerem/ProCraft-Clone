@@ -1,3 +1,4 @@
+// i18n: literal file — MCP tool errors are English protocol responses, not UI text.
 //! Animation Assist, frame list/add/delete and settings tools.
 
 use procraft_mcp::{ToolError, ToolResult};
