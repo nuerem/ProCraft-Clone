@@ -6876,6 +6876,13 @@ impl Canvas {
         self.redo.last().and_then(|s| s.name.clone())
     }
 
+    /// Every undoable step's name, oldest first, and every redoable step's, next first.
+    pub fn history_names(&self) -> (Vec<String>, Vec<String>) {
+        let undo = self.undo.iter().filter_map(|s| s.name.clone()).collect();
+        let redo = self.redo.iter().rev().filter_map(|s| s.name.clone()).collect();
+        (undo, redo)
+    }
+
     /// Which step undo would undo next, and redo would redo, numbered as [`Canvas::steps_made`]
     /// counted them when they were made.
     pub fn undo_step(&self) -> Option<u64> {

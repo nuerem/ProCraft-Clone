@@ -1508,6 +1508,199 @@ impl crate::State {
     }
 }
 
+/// Direct value entry for the MCP backend: sets exact adjustment parameters and redraws once.
+impl CanvasSession {
+    pub(crate) fn mcp_adjust_amount(&self, amount: f32) {
+        let redraw = self.adjusting(|a, _| {
+            if a.open.is_none() {
+                return Redraw::None;
+            }
+            a.touched = true;
+            a.amount = if amount.is_finite() { amount.clamp(0.0, 1.0) } else { 0.0 };
+            a.redraw()
+        });
+        self.redraw_adjustment(redraw);
+    }
+
+    pub(crate) fn mcp_adjust_balance(&self, balance: [f32; 9]) {
+        let redraw = self.adjusting(|a, _| {
+            if a.open.is_none() {
+                return Redraw::None;
+            }
+            a.touched = true;
+            a.balance = balance.map(|v| if v.is_finite() { v.clamp(0.0, 1.0) } else { 0.5 });
+            a.redraw()
+        });
+        self.redraw_adjustment(redraw);
+    }
+
+    pub(crate) fn mcp_adjust_curves(&self, curves: [Vec<(f32, f32)>; CURVES]) {
+        let redraw = self.adjusting(|a, _| {
+            if a.open.is_none() {
+                return Redraw::None;
+            }
+            a.touched = true;
+            a.curves = curves;
+            a.redraw()
+        });
+        self.redraw_adjustment(redraw);
+    }
+
+    pub(crate) fn mcp_adjust_gradient(&self, stops: Vec<f32>, amount: f32) {
+        let amount = if amount.is_finite() { amount.clamp(0.0, 1.0) } else { 1.0 };
+        let redraw = self.adjusting(|a, _| {
+            if a.open.is_none() {
+                return Redraw::None;
+            }
+            a.touched = true;
+            a.amount = amount;
+            Redraw::Gradient(stops.clone(), amount)
+        });
+        self.redraw_adjustment(redraw);
+    }
+
+    #[allow(clippy::too_many_arguments)]
+    pub(crate) fn mcp_adjust_noise(
+        &self,
+        kind: NoiseKind,
+        amount: f32,
+        noise: [f32; 3],
+        multi: bool,
+        added: bool,
+    ) {
+        let noise = noise.map(|v| if v.is_finite() { v.clamp(0.0, 1.0) } else { 0.0 });
+        let amount = if amount.is_finite() { amount.clamp(0.0, 1.0) } else { 0.0 };
+        let redraw = self.adjusting(|a, _| {
+            if a.open.is_none() {
+                return Redraw::None;
+            }
+            a.touched = true;
+            a.noise_kind = kind;
+            a.amount = amount;
+            a.noise = noise;
+            a.noise_multi = multi;
+            a.noise_added = added;
+            a.redraw()
+        });
+        self.redraw_adjustment(redraw);
+    }
+
+    pub(crate) fn mcp_adjust_bloom(&self, amount: f32, bloom: [f32; 3]) {
+        let bloom = bloom.map(|v| if v.is_finite() { v.clamp(0.0, 1.0) } else { 0.0 });
+        let amount = if amount.is_finite() { amount.clamp(0.0, 1.0) } else { 0.0 };
+        let redraw = self.adjusting(|a, _| {
+            if a.open.is_none() {
+                return Redraw::None;
+            }
+            a.touched = true;
+            a.amount = amount;
+            a.bloom = bloom;
+            a.redraw()
+        });
+        self.redraw_adjustment(redraw);
+    }
+
+    pub(crate) fn mcp_adjust_glitch(
+        &self,
+        kind: GlitchKind,
+        amount: f32,
+        values: Option<Vec<f32>>,
+        zoom: Option<f32>,
+    ) {
+        let amount = if amount.is_finite() { amount.clamp(0.0, 1.0) } else { 0.0 };
+        let redraw = self.adjusting(|a, _| {
+            if a.open.is_none() {
+                return Redraw::None;
+            }
+            a.touched = true;
+            a.glitch_kind = kind;
+            a.amount = amount;
+            if let Some(slot) = a.glitch.get_mut(kind as usize) {
+                let last = slot.len().saturating_sub(1);
+                if let Some(vals) = &values {
+                    for (i, value) in vals.iter().take(last).enumerate() {
+                        if let Some(v) = slot.get_mut(i) {
+                            *v = if value.is_finite() { value.clamp(-1.0, 1.0) } else { 0.0 };
+                        }
+                    }
+                }
+                if let Some(z) = zoom
+                    && let Some(v) = slot.get_mut(last)
+                {
+                    *v = if z.is_finite() { z.clamp(0.0, 1.0) } else { 1.0 };
+                }
+            }
+            a.redraw()
+        });
+        self.redraw_adjustment(redraw);
+    }
+
+    pub(crate) fn mcp_adjust_halftone(&self, kind: HalftoneKind, amount: f32) {
+        let amount = if amount.is_finite() { amount.clamp(0.0, 1.0) } else { 0.0 };
+        let redraw = self.adjusting(|a, _| {
+            if a.open.is_none() {
+                return Redraw::None;
+            }
+            a.touched = true;
+            a.halftone_kind = kind;
+            a.amount = amount;
+            a.redraw()
+        });
+        self.redraw_adjustment(redraw);
+    }
+
+    pub(crate) fn mcp_adjust_chroma(
+        &self,
+        kind: ChromaticKind,
+        amount: f32,
+        offset: (f32, f32),
+        values: [f32; 2],
+    ) {
+        let amount = if amount.is_finite() { amount.clamp(0.0, 1.0) } else { 0.0 };
+        let values = values.map(|v| if v.is_finite() { v.clamp(0.0, 1.0) } else { 0.0 });
+        let redraw = self.adjusting(|a, _| {
+            if a.open.is_none() {
+                return Redraw::None;
+            }
+            a.touched = true;
+            a.chroma_kind = kind;
+            a.amount = amount;
+            a.chroma_offset = offset;
+            if let Some(slot) = a.chroma.get_mut(kind as usize) {
+                *slot = values;
+            }
+            a.redraw()
+        });
+        self.redraw_adjustment(redraw);
+    }
+
+    pub(crate) fn mcp_adjust_perspective(
+        &self,
+        kind: PerspectiveKind,
+        amount: f32,
+        origin: Option<(f32, f32)>,
+        arrow: Option<f32>,
+    ) {
+        let amount = if amount.is_finite() { amount.clamp(0.0, 1.0) } else { 0.0 };
+        let redraw = self.adjusting(|a, _| {
+            if a.open.is_none() {
+                return Redraw::None;
+            }
+            a.touched = true;
+            a.perspective_kind = kind;
+            a.amount = amount;
+            if let Some((x, y)) = origin {
+                a.perspective.origin = Some(Vec2::new(x, y));
+            }
+            if let Some(arrow) = arrow.filter(|v| v.is_finite()) {
+                a.perspective.arrow = arrow;
+            }
+            a.redraw()
+        });
+        self.redraw_adjustment(redraw);
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
