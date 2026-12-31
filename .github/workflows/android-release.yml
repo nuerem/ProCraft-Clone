@@ -184,15 +184,10 @@ jobs:
       - name: Install cargo-ndk
         run: cargo install cargo-ndk --version 4.1.2 --locked
 
-      - name: Set up Android SDK and NDK
-        uses: android-actions/setup-android@v3
-        with:
-          accept-android-sdk-licenses: true
-          packages: 'platform-tools platforms;android-37 build-tools;36.0.0 ndk;29.0.14206865'
-
-      - name: Locate Android NDK
+      - name: Set up Android NDK
         run: |
           set -euo pipefail
+          yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" --install "ndk;$NDK_VERSION" > /dev/null
           ndk_dir="$ANDROID_HOME/ndk/$NDK_VERSION"
           test -d "$ndk_dir"
           echo "ANDROID_NDK_HOME=$ndk_dir" >> "$GITHUB_ENV"
