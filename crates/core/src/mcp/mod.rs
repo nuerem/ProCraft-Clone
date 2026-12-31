@@ -83,8 +83,8 @@ pub(crate) fn active_session() -> Result<Arc<CanvasSession>, ToolError> {
 /// Gives a session the window and GPU it needs to draw without an app window attached.
 pub(crate) fn prepare_session(session: &Arc<CanvasSession>) {
     let info = session.info();
-    let w = info.width.max(1).min(8192);
-    let h = info.height.max(1).min(8192);
+    let w = info.width.clamp(1, 8192);
+    let h = info.height.clamp(1, 8192);
     session.show_in(w, h);
     let gpu = {
         let kept = crate::device::kept();

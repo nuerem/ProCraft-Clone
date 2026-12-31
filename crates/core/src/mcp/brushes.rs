@@ -50,10 +50,10 @@ fn resolve_set(sets: &[BrushSetInfo], value: Option<&Value>) -> Result<usize, To
         return Err(ToolError::new(format!("No brush set at index {index}")));
     }
     if let Some(name) = value.as_str() {
-        if let Ok(index) = name.parse::<usize>() {
-            if index < sets.len() {
-                return Ok(index);
-            }
+        if let Ok(index) = name.parse::<usize>()
+            && index < sets.len()
+        {
+            return Ok(index);
         }
         let lower = name.to_lowercase();
         if let Some((index, _)) = sets.iter().enumerate().find(|(_, s)| s.name.to_lowercase() == lower) {
@@ -158,16 +158,17 @@ fn create(backend: &CoreMcpBackend, args: &Args) -> ToolResult {
     };
     if new_id == 0 {
         // Fall back to finding the new brush by comparing the set's list.
-        if let Some(next) = session.brush_library().get(set_index) {
-            if let Some(added) = next.brushes.iter().find(|b| !before.contains(&b.id)) {
-                new_id = added.id;
-            }
+        let library = session.brush_library();
+        if let Some(next) = library.get(set_index)
+            && let Some(added) = next.brushes.iter().find(|b| !before.contains(&b.id))
+        {
+            new_id = added.id;
         }
     }
-    if let Some(name) = args::opt_str(args, "name")? {
-        if new_id != 0 {
-            let _ = session.rename_brush_by_id(new_id, name.to_owned());
-        }
+    if let Some(name) = args::opt_str(args, "name")?
+        && new_id != 0
+    {
+        let _ = session.rename_brush_by_id(new_id, name.to_owned());
     }
     if new_id != 0 {
         let _ = session.select_brush_by_id(new_id);
@@ -236,10 +237,10 @@ fn with_brush_studio<T>(
 ) -> Result<T, ToolError> {
     let previous = session.current_brush().id;
     let switching = brush_id.filter(|id| *id != previous && *id != 0);
-    if let Some(id) = switching {
-        if !session.select_brush_by_id(id) {
-            return Err(ToolError::new(format!("No brush with id {id}")));
-        }
+    if let Some(id) = switching
+        && !session.select_brush_by_id(id)
+    {
+        return Err(ToolError::new(format!("No brush with id {id}")));
     }
     session.studio_begin();
     let result = body(session);
@@ -274,24 +275,24 @@ fn update_settings(backend: &CoreMcpBackend, args: &Args) -> ToolResult {
     if target == 0 {
         return Err(ToolError::new("No current brush to update"));
     }
-    if let Some(reset) = args::opt_bool(args, "reset")? {
-        if reset {
-            let _ = session.reset_brush_by_id(target);
-        }
+    if let Some(reset) = args::opt_bool(args, "reset")?
+        && reset
+    {
+        let _ = session.reset_brush_by_id(target);
     }
     if let Some(name) = args::opt_str(args, "name")? {
         let _ = session.rename_brush_by_id(target, name.to_owned());
     }
-    if let Some(settings) = args::opt_object(args, "settings")? {
-        if !settings.is_empty() {
-            with_brush_studio(&session, Some(target), true, |s| {
-                for (key, value) in settings {
-                    if let Some(value) = value.as_f64() {
-                        s.set_studio_setting(key.clone(), value as f32);
-                    }
+    if let Some(settings) = args::opt_object(args, "settings")?
+        && !settings.is_empty()
+    {
+        with_brush_studio(&session, Some(target), true, |s| {
+            for (key, value) in settings {
+                if let Some(value) = value.as_f64() {
+                    s.set_studio_setting(key.clone(), value as f32);
                 }
-            })?;
-        }
+            }
+        })?;
     }
     let keys = setting_keys(args)?;
     let values = with_brush_studio(&session, Some(target), false, |s| s.studio_settings(keys.clone()))?;

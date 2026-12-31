@@ -218,7 +218,7 @@ fn palette_create(backend: &CoreMcpBackend, args: &Args) -> ToolResult {
     let index = (list.len() - 1) as u32;
     palettes.rename(index, name);
     if let Some(colors) = colors {
-        let slots = list.get(list.len() - 1).map_or(0, |p| p.colors.len());
+        let slots = list.last().map_or(0, |p| p.colors.len());
         apply_swatches(palettes, index, &colors, slots);
     }
     args::json(json!({
@@ -236,10 +236,10 @@ fn palette_update(backend: &CoreMcpBackend, args: &Args) -> ToolResult {
     let Some(existing) = list.get(index as usize) else {
         return Err(ToolError::new(format!("No palette at index {index}")));
     };
-    if let Some(name) = args::opt_str(args, "name")? {
-        if !name.trim().is_empty() {
-            palettes.rename(index, name.to_owned());
-        }
+    if let Some(name) = args::opt_str(args, "name")?
+        && !name.trim().is_empty()
+    {
+        palettes.rename(index, name.to_owned());
     }
     if let Some(value) = args.get("colors").filter(|v| !v.is_null()) {
         let colors = parse_palette_colors(value)?;

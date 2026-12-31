@@ -211,10 +211,6 @@ fn ps<'a>(params: Option<&'a Map<String, Value>>, key: &str) -> Option<&'a str> 
     params.and_then(|p| p.get(key)).and_then(Value::as_str)
 }
 
-fn p_obj<'a>(params: Option<&'a Map<String, Value>>, key: &str) -> Option<&'a Map<String, Value>> {
-    params.and_then(|p| p.get(key)).and_then(Value::as_object)
-}
-
 fn p_arr<'a>(params: Option<&'a Map<String, Value>>, key: &str) -> Option<&'a Vec<Value>> {
     params.and_then(|p| p.get(key)).and_then(Value::as_array)
 }
@@ -256,9 +252,10 @@ fn parse_curve(value: &Value) -> Result<Vec<(f32, f32)>, ToolError> {
                 "Flat curve points need an even number of coordinates (at least two points)",
             ));
         }
-        for pair in items.chunks_exact(2) {
-            let x = pair.first().and_then(number).unwrap_or(0.0);
-            let y = pair.get(1).and_then(number).unwrap_or(0.0);
+        for pair in items.as_chunks::<2>().0 {
+            let [x_value, y_value] = pair;
+            let x = number(x_value).unwrap_or(0.0);
+            let y = number(y_value).unwrap_or(0.0);
             points.push((x.clamp(0.0, 1.0), y.clamp(0.0, 1.0)));
         }
     } else {
@@ -422,9 +419,10 @@ fn stroke_points(session: &CanvasSession, value: &Value, pressure: f32) -> Resul
         if items.len() % 2 != 0 || items.len() < 2 {
             return Err(ToolError::invalid_params("Flat stroke points need pairs of coordinates"));
         }
-        for pair in items.chunks_exact(2) {
-            let x = pair.first().and_then(number).unwrap_or(0.0);
-            let y = pair.get(1).and_then(number).unwrap_or(0.0);
+        for pair in items.as_chunks::<2>().0 {
+            let [x_value, y_value] = pair;
+            let x = number(x_value).unwrap_or(0.0);
+            let y = number(y_value).unwrap_or(0.0);
             let (wx, wy) = canvas_to_window(session, x, y);
             out.push((wx, wy, pressure));
         }
@@ -472,7 +470,9 @@ fn configure(
             for (i, key) in ["shadows", "midtones", "highlights"].iter().enumerate() {
                 if let Some(value) = params.and_then(|p| p.get(*key)) {
                     let rgb = parse_balance_channel(value, key)?;
-                    balance[i * 3..i * 3 + 3].copy_from_slice(&rgb);
+                    if let Some(slot) = balance.get_mut(i * 3..i * 3 + 3) {
+                        slot.copy_from_slice(&rgb);
+                    }
                 }
             }
             session.mcp_adjust_balance(balance);
@@ -481,10 +481,10 @@ fn configure(
             let mut curves: [Vec<(f32, f32)>; crate::adjusting::CURVES] =
                 std::array::from_fn(|_| crate::adjusting::straight());
             for (i, key) in ["all", "red", "green", "blue", "alpha"].iter().enumerate() {
-                if let Some(value) = params.and_then(|p| p.get(*key)) {
-                    if let Some(slot) = curves.get_mut(i) {
-                        *slot = parse_curve(value)?;
-                    }
+                if let Some(value) = params.and_then(|p| p.get(*key))
+                    && let Some(slot) = curves.get_mut(i)
+                {
+                    *slot = parse_curve(value)?;
                 }
             }
             session.mcp_adjust_curves(curves);
@@ -526,8 +526,11 @@ fn configure(
                 None => shown.noise_kind,
             };
             let amount = pf(params, "amount").unwrap_or(0.5);
-            let base: [f32; 3] =
-                if shown.noise.len() >= 3 { [shown.noise[0], shown.noise[1], shown.noise[2]] } else { [0.0, 0.0, 0.7] };
+            let base: [f32; 3] = if let [scale, octaves, turbulence, ..] = shown.noise.as_slice() {
+                [*scale, *octaves, *turbulence]
+            } else {
+                [0.0, 0.0, 0.7]
+            };
             let noise = [
                 pf(params, "scale").unwrap_or(base[0]),
                 pf(params, "octaves").unwrap_or(base[1]),
@@ -539,8 +542,8 @@ fn configure(
         }
         Adjustment::Bloom => {
             let amount = pf(params, "amount").unwrap_or(0.5);
-            let base: [f32; 3] = if shown.bloom.len() >= 3 {
-                [shown.bloom[0], shown.bloom[1], shown.bloom[2]]
+            let base: [f32; 3] = if let [transition, size, burn, ..] = shown.bloom.as_slice() {
+                [*transition, *size, *burn]
             } else {
                 [1.0, 0.3, 0.35]
             };
@@ -577,7 +580,11 @@ fn configure(
             let amount = pf(params, "amount").unwrap_or(0.5);
             let dx = pf(params, "dx").unwrap_or(0.0);
             let dy = pf(params, "dy").unwrap_or(0.0);
-            let base: [f32; 2] = if shown.chroma.len() >= 2 { [shown.chroma[0], shown.chroma[1]] } else { [0.0, 0.0] };
+            let base: [f32; 2] = if let [first, second, ..] = shown.chroma.as_slice() {
+                [*first, *second]
+            } else {
+                [0.0, 0.0]
+            };
             let a = pf(params, "a").unwrap_or(base[0]);
             let b = pf(params, "b").unwrap_or(base[1]);
             session.mcp_adjust_chroma(kind, amount, (dx, dy), [a, b]);
@@ -677,12 +684,12 @@ fn configure(
                             roll: 0.0,
                         })
                         .collect();
-                    let Some(first) = samples.first().cloned() else { continue };
+                    let Some(first) = samples.first().copied() else { continue };
                     let rest = samples.get(1..).unwrap_or(&[]).to_vec();
                     let last = rest
                         .last()
-                        .cloned()
-                        .unwrap_or_else(|| PenSample { time_ms: first.time_ms + 16.0, ..first.clone() });
+                        .copied()
+                        .unwrap_or_else(|| PenSample { time_ms: first.time_ms + 16.0, ..first });
                     let mut commands = session.touch_down(id, PointerKind::Stylus, vec![first]);
                     if !rest.is_empty() {
                         commands.extend(session.touch_move(id, rest));
@@ -738,7 +745,11 @@ fn apply(backend: &CoreMcpBackend, args: &Args) -> ToolResult {
 }
 
 fn png_dimensions(png: &[u8]) -> (u32, u32) {
-    let be32 = |at: usize| -> u32 { png.get(at..at + 4).map_or(0, |b| u32::from_be_bytes([b[0], b[1], b[2], b[3]])) };
+    let be32 = |at: usize| -> u32 {
+        png.get(at..at + 4)
+            .and_then(|b| <[u8; 4]>::try_from(b).ok())
+            .map_or(0, u32::from_be_bytes)
+    };
     if png.len() >= 24 && png.get(0..8) == Some(&[0x89, b'P', b'N', b'G', 0x0D, 0x0A, 0x1A, 0x0A]) {
         (be32(16), be32(20))
     } else {

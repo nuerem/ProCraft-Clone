@@ -98,11 +98,11 @@ fn screenshot(backend: &CoreMcpBackend, args: &Args) -> ToolResult {
     let return_base64 = args::opt_bool_default(args, "return_base64", true)?;
     let mut png: Option<Vec<u8>> = None;
     let mut actual_scope = "canvas";
-    if scope == "full_ui" {
-        if let Some(bytes) = backend.host.screenshot_png() {
-            png = Some(bytes);
-            actual_scope = "full_ui";
-        }
+    if scope == "full_ui"
+        && let Some(bytes) = backend.host.screenshot_png()
+    {
+        png = Some(bytes);
+        actual_scope = "full_ui";
     }
     let png = match png {
         Some(bytes) => bytes,
@@ -139,7 +139,11 @@ fn screenshot(backend: &CoreMcpBackend, args: &Args) -> ToolResult {
 
 fn image_size(png: &[u8]) -> (u32, u32) {
     // PNG IHDR: width and height are big-endian u32 at bytes 16..24.
-    let be32 = |at: usize| -> u32 { png.get(at..at + 4).map_or(0, |b| u32::from_be_bytes([b[0], b[1], b[2], b[3]])) };
+    let be32 = |at: usize| -> u32 {
+        png.get(at..at + 4)
+            .and_then(|b| <[u8; 4]>::try_from(b).ok())
+            .map_or(0, u32::from_be_bytes)
+    };
     if png.len() >= 24 && png.get(0..8) == Some(&[0x89, b'P', b'N', b'G', 0x0D, 0x0A, 0x1A, 0x0A]) {
         (be32(16), be32(20))
     } else {
@@ -370,17 +374,17 @@ fn guides(backend: &CoreMcpBackend, args: &Args) -> ToolResult {
         session.set_guide_assisted(assisted);
         changed = true;
     }
-    if let Some(centre) = args::opt_number_list(args, "centre")? {
-        if centre.len() >= 2 {
-            session.move_guide_centre(centre[0], centre[1]);
-            changed = true;
-        }
+    if let Some(centre) = args::opt_number_list(args, "centre")?
+        && let [x, y, ..] = centre.as_slice()
+    {
+        session.move_guide_centre(*x, *y);
+        changed = true;
     }
-    if let Some(turn) = args::opt_number_list(args, "turn")? {
-        if turn.len() >= 2 {
-            session.turn_guide(turn[0], turn[1]);
-            changed = true;
-        }
+    if let Some(turn) = args::opt_number_list(args, "turn")?
+        && let [x, y, ..] = turn.as_slice()
+    {
+        session.turn_guide(*x, *y);
+        changed = true;
     }
     args::json(json!({
         "ok": true,
@@ -473,13 +477,13 @@ fn text(backend: &CoreMcpBackend, args: &Args) -> ToolResult {
     ]
     .iter()
     .any(|k| args::has(args, k));
-    if let Some(id) = id {
-        if !has_changes {
-            let Some(found) = session.layer_text(id) else {
-                return Err(ToolError::new(format!("Layer {id} is not a text layer")));
-            };
-            return args::json(json!({ "ok": true, "layer_id": id, "text": text_info_json(&found) }));
-        }
+    if let Some(id) = id
+        && !has_changes
+    {
+        let Some(found) = session.layer_text(id) else {
+            return Err(ToolError::new(format!("Layer {id} is not a text layer")));
+        };
+        return args::json(json!({ "ok": true, "layer_id": id, "text": text_info_json(&found) }));
     }
     if let Some(value) = args::opt_str(args, "text")? {
         info.text = value.to_owned();

@@ -20,15 +20,15 @@ fn join_of(args: &Args) -> Result<SelectionJoin, ToolError> {
 
 pub(crate) fn bounds_json(session: &CanvasSession) -> Value {
     let bounds = session.plugin_selection_bounds();
-    let mut out = json!({
+    let bounds_json = match bounds {
+        Some([x, y, width, height]) => json!({ "x": x, "y": y, "width": width, "height": height }),
+        None => Value::Null,
+    };
+    json!({
         "active": session.has_selection(),
-        "bounds": Value::Null,
+        "bounds": bounds_json,
         "outlines": session.selection_outlines(),
-    });
-    if let Some([x, y, width, height]) = bounds {
-        out["bounds"] = json!({ "x": x, "y": y, "width": width, "height": height });
-    }
-    out
+    })
 }
 
 fn canvas_point(value: &Value) -> Option<(f32, f32)> {
@@ -57,9 +57,10 @@ fn points_json(session: &CanvasSession, value: &Value) -> Result<Vec<f32>, ToolE
             ));
         }
         let mut out = Vec::with_capacity(items.len());
-        for pair in items.chunks_exact(2) {
-            let x = pair.first().and_then(Value::as_f64).unwrap_or(0.0) as f32;
-            let y = pair.get(1).and_then(Value::as_f64).unwrap_or(0.0) as f32;
+        for pair in items.as_chunks::<2>().0 {
+            let [x_value, y_value] = pair;
+            let x = x_value.as_f64().unwrap_or(0.0) as f32;
+            let y = y_value.as_f64().unwrap_or(0.0) as f32;
             let (wx, wy) = canvas_to_window(session, x, y);
             out.push(wx);
             out.push(wy);

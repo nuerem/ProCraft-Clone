@@ -43,9 +43,6 @@ pub(crate) fn opt_bool_default(args: &Args, key: &str, default: bool) -> Result<
     Ok(opt_bool(args, key)?.unwrap_or(default))
 }
 
-pub(crate) fn req_bool(args: &Args, key: &str) -> Result<bool, ToolError> {
-    opt_bool(args, key)?.ok_or_else(|| ToolError::invalid_params(format!("Missing required boolean `{key}`")))
-}
 
 pub(crate) fn opt_str<'a>(args: &'a Args, key: &str) -> Result<Option<&'a str>, ToolError> {
     match args.get(key) {
@@ -66,9 +63,6 @@ pub(crate) fn opt_i64(args: &Args, key: &str) -> Result<Option<i64>, ToolError> 
     }
 }
 
-pub(crate) fn req_i64(args: &Args, key: &str) -> Result<i64, ToolError> {
-    opt_i64(args, key)?.ok_or_else(|| ToolError::invalid_params(format!("Missing required integer `{key}`")))
-}
 
 pub(crate) fn opt_u64(args: &Args, key: &str) -> Result<Option<u64>, ToolError> {
     match opt_i64(args, key)? {
@@ -167,23 +161,7 @@ pub(crate) fn json(value: Value) -> ToolResult {
     Ok(ToolOutput::json(value))
 }
 
-pub(crate) fn ok(message: impl Into<String>) -> ToolResult {
-    Ok(ToolOutput::json(serde_json::json!({ "ok": true, "message": message.into() })))
-}
 
-pub(crate) fn error(message: impl Into<String>) -> ToolError {
-    ToolError::new(message)
-}
 
-/// Read a required numeric field from an object used as parameters (adjustments, state).
-pub(crate) fn field_f64(map: &Map<String, Value>, key: &str) -> Option<f32> {
-    map.get(key).and_then(Value::as_f64).map(|n| n as f32)
-}
 
-pub(crate) fn field_bool(map: &Map<String, Value>, key: &str) -> Option<bool> {
-    map.get(key).and_then(Value::as_bool)
-}
 
-pub(crate) fn field_str<'a>(map: &'a Map<String, Value>, key: &str) -> Option<&'a str> {
-    map.get(key).and_then(Value::as_str)
-}

@@ -11,10 +11,9 @@ use crate::{CanvasSession, TransformAction, TransformBox, TransformHandle, Trans
 
 fn box_json(session: &CanvasSession, b: &TransformBox) -> Value {
     let mut window_corners = Vec::new();
-    for pair in b.corners.chunks_exact(2) {
-        let x = pair.first().copied().unwrap_or(0.0);
-        let y = pair.get(1).copied().unwrap_or(0.0);
-        let (wx, wy) = canvas_to_window(session, x, y);
+    for pair in b.corners.as_chunks::<2>().0 {
+        let [x_value, y_value] = pair;
+        let (wx, wy) = canvas_to_window(session, *x_value, *y_value);
         window_corners.push(wx);
         window_corners.push(wy);
     }

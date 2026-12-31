@@ -29,22 +29,6 @@ fn canvas_to_window(session: &CanvasSession, x: f32, y: f32) -> (f32, f32) {
     (a * x + c * y + e, b * x + d * y + f)
 }
 
-fn window_to_canvas(session: &CanvasSession, x: f32, y: f32) -> (f32, f32) {
-    let m = session.view_matrix();
-    let a = m.first().copied().unwrap_or(1.0);
-    let b = m.get(1).copied().unwrap_or(0.0);
-    let c = m.get(2).copied().unwrap_or(0.0);
-    let d = m.get(3).copied().unwrap_or(1.0);
-    let e = m.get(4).copied().unwrap_or(0.0);
-    let f = m.get(5).copied().unwrap_or(0.0);
-    let det = a * d - b * c;
-    if det.abs() < 1e-9 {
-        return (x, y);
-    }
-    let (px, py) = (x - e, y - f);
-    ((d * px - c * py) / det, (-b * px + a * py) / det)
-}
-
 fn make_sample(rec: &PointerRecord) -> PenSample {
     PenSample {
         x: rec.x,
@@ -628,8 +612,4 @@ fn key(backend: &CoreMcpBackend, args: &Args) -> ToolResult {
 
 fn current_layer_id(session: &CanvasSession) -> Option<u64> {
     session.layers().into_iter().find(|l| l.current).map(|l| l.id)
-}
-
-pub(crate) fn canvas_point(session: &CanvasSession, wx: f32, wy: f32) -> (f32, f32) {
-    window_to_canvas(session, wx, wy)
 }

@@ -124,7 +124,7 @@ fn export_animation(backend: &CoreMcpBackend, args: &Args) -> ToolResult {
                 ));
             }
         }
-        _ => unreachable!(),
+        other => return Err(ToolError::invalid_params(format!("Unknown animation export format: {other}"))),
     }
     let bytes = std::fs::metadata(&path).map(|m| m.len()).unwrap_or(0);
     if bytes == 0 && format != "mp4" {
@@ -134,7 +134,7 @@ fn export_animation(backend: &CoreMcpBackend, args: &Args) -> ToolResult {
         "ok": true,
         "format": format,
         "path": path_arg,
-        "written": if path_arg.is_some() { Some(path) } else { Some(path) },
+        "written": Some(path),
         "bytes": bytes,
         "fps": fps,
         "max_side": max_side,

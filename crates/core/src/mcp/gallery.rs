@@ -59,10 +59,10 @@ fn all_artworks(entries: &[GalleryEntry]) -> Vec<GalleryArtwork> {
 
 fn find_stack(entries: &[GalleryEntry], wanted: &str) -> Option<String> {
     for entry in entries {
-        if let GalleryEntry::Stack { dir, name, .. } = entry {
-            if dir == wanted || name == wanted {
-                return Some(dir.clone());
-            }
+        if let GalleryEntry::Stack { dir, name, .. } = entry
+            && (dir == wanted || name == wanted)
+        {
+            return Some(dir.clone());
         }
     }
     None
@@ -74,10 +74,10 @@ fn find_artwork(entries: &[GalleryEntry], dir: Option<&str>, name: Option<&str>)
         if let Some(hit) = all.iter().find(|a| a.dir == dir) {
             return Some(hit.clone());
         }
-        if name.is_none() {
-            if let Some(hit) = all.iter().find(|a| a.dir.ends_with(&format!("/{dir}")) || a.dir.ends_with(dir)) {
-                return Some(hit.clone());
-            }
+        if name.is_none()
+            && let Some(hit) = all.iter().find(|a| a.dir.ends_with(&format!("/{dir}")) || a.dir.ends_with(dir))
+        {
+            return Some(hit.clone());
         }
     }
     if let Some(name) = name {
@@ -175,10 +175,10 @@ fn open(backend: &CoreMcpBackend, args: &Args) -> ToolResult {
     let found = find_artwork(&entries, dir_arg, name_arg).ok_or_else(|| {
         ToolError::new(format!("Artwork not found in gallery: {}", dir_arg.or(name_arg).unwrap_or_default()))
     })?;
-    if let Some(current) = backend.current_session() {
-        if let Some(dir) = backend.current_dir() {
-            let _ = current.save(dir);
-        }
+    if let Some(current) = backend.current_session()
+        && let Some(dir) = backend.current_dir()
+    {
+        let _ = current.save(dir);
     }
     let session =
         CanvasSession::open(found.dir.clone()).map_err(|e| ToolError::new(format!("could not open artwork: {e}")))?;
@@ -236,10 +236,10 @@ fn rename(backend: &CoreMcpBackend, args: &Args) -> ToolResult {
     if !std::path::Path::new(&dir).exists() {
         return Err(ToolError::new(format!("No such artwork folder: {dir}")));
     }
-    if let Some(current) = backend.current_session() {
-        if backend.current_dir().as_deref() == Some(dir.as_str()) {
-            let _ = current.set_name(name.clone());
-        }
+    if let Some(current) = backend.current_session()
+        && backend.current_dir().as_deref() == Some(dir.as_str())
+    {
+        let _ = current.set_name(name.clone());
     }
     backend.gallery.rename(dir.clone(), name.clone());
     args::json(json!({ "ok": true, "dir": dir, "name": name }))

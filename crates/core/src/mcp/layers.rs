@@ -47,6 +47,10 @@ pub(crate) fn layers_json(session: &CanvasSession) -> Value {
     json!({ "layers": layers })
 }
 
+fn layers_list(session: &CanvasSession) -> Value {
+    layers_json(session).get("layers").cloned().unwrap_or_else(|| json!([]))
+}
+
 fn find_layer(session: &CanvasSession, id: u64) -> Option<LayerInfo> {
     session.layers().into_iter().find(|l| l.id == id)
 }
@@ -101,16 +105,16 @@ fn list(args: &Args) -> ToolResult {
 
 fn create(args: &Args) -> ToolResult {
     let s = session()?;
-    if let Some(above) = args::opt_u64(args, "above_id")? {
-        if !s.select_layer(above) {
-            return Err(ToolError::new(format!("Unknown layer id {above}")));
-        }
+    if let Some(above) = args::opt_u64(args, "above_id")?
+        && !s.select_layer(above)
+    {
+        return Err(ToolError::new(format!("Unknown layer id {above}")));
     }
     let id = s.add_layer();
     if let Some(name) = args::opt_str(args, "name")? {
         s.rename_layer(id, name.to_owned());
     }
-    args::json(json!({ "ok": true, "id": id, "layers": layers_json(&s)["layers"] }))
+    args::json(json!({ "ok": true, "id": id, "layers": layers_list(&s) }))
 }
 
 fn create_group(args: &Args) -> ToolResult {
@@ -134,7 +138,7 @@ fn create_group(args: &Args) -> ToolResult {
     if let Some(name) = name {
         s.rename_layer(id, name.to_owned());
     }
-    args::json(json!({ "ok": true, "id": id, "layers": layers_json(&s)["layers"] }))
+    args::json(json!({ "ok": true, "id": id, "layers": layers_list(&s) }))
 }
 
 fn duplicate(args: &Args) -> ToolResult {
@@ -150,7 +154,7 @@ fn delete(args: &Args) -> ToolResult {
     if !s.delete_layer(id) {
         return Err(ToolError::new(format!("Could not delete layer {id}")));
     }
-    args::json(json!({ "ok": true, "deleted": id, "layers": layers_json(&s)["layers"] }))
+    args::json(json!({ "ok": true, "deleted": id, "layers": layers_list(&s) }))
 }
 
 fn reorder(args: &Args) -> ToolResult {
@@ -160,7 +164,7 @@ fn reorder(args: &Args) -> ToolResult {
     if !s.move_layer(id, position) {
         return Err(ToolError::new(format!("Could not move layer {id} to position {position}")));
     }
-    args::json(json!({ "ok": true, "layers": layers_json(&s)["layers"] }))
+    args::json(json!({ "ok": true, "layers": layers_list(&s) }))
 }
 
 fn select(args: &Args) -> ToolResult {
@@ -177,10 +181,10 @@ fn set_props(args: &Args) -> ToolResult {
     let id = target_id(&s, args)?;
     let layer = require_layer(&s, id)?;
     let mut changed = Vec::new();
-    if let Some(name) = args::opt_str(args, "name")? {
-        if s.rename_layer(id, name.to_owned()) {
-            changed.push("name");
-        }
+    if let Some(name) = args::opt_str(args, "name")?
+        && s.rename_layer(id, name.to_owned())
+    {
+        changed.push("name");
     }
     if let Some(visible) = args::opt_bool(args, "visible")? {
         let _ = s.set_layer_visible(id, visible);
@@ -227,16 +231,16 @@ fn merge_down(args: &Args) -> ToolResult {
     if !s.merge_down(id) {
         return Err(ToolError::new(format!("Could not merge layer {id} down")));
     }
-    args::json(json!({ "ok": true, "layers": layers_json(&s)["layers"] }))
+    args::json(json!({ "ok": true, "layers": layers_list(&s) }))
 }
 
 fn merge_group(args: &Args) -> ToolResult {
     let s = session()?;
     if let Some(id) = args::opt_u64(args, "id")? {
         let merged = s.flatten_group(id).ok_or_else(|| ToolError::new(format!("Could not flatten group {id}")))?;
-        args::json(json!({ "ok": true, "id": merged, "layers": layers_json(&s)["layers"] }))
+        args::json(json!({ "ok": true, "id": merged, "layers": layers_list(&s) }))
     } else if s.merge_picked() {
-        args::json(json!({ "ok": true, "layers": layers_json(&s)["layers"] }))
+        args::json(json!({ "ok": true, "layers": layers_list(&s) }))
     } else {
         Err(ToolError::new("Could not merge the current and picked layers"))
     }
@@ -246,7 +250,7 @@ fn flatten(args: &Args) -> ToolResult {
     let s = session()?;
     if let Some(id) = args::opt_u64(args, "id")? {
         let merged = s.flatten_group(id).ok_or_else(|| ToolError::new(format!("Could not flatten group {id}")))?;
-        return args::json(json!({ "ok": true, "id": merged, "layers": layers_json(&s)["layers"] }));
+        return args::json(json!({ "ok": true, "id": merged, "layers": layers_list(&s) }));
     }
     // Whole artwork: pick every layer and merge the chosen ones into the lowest.
     let _ = s.pick_all_layers();
@@ -254,7 +258,7 @@ fn flatten(args: &Args) -> ToolResult {
         let _ = s.select_layer(current_layer_id(&s).unwrap_or(0));
         return Err(ToolError::new("Could not flatten the artwork (some layers may be locked or grouped)"));
     }
-    args::json(json!({ "ok": true, "layers": layers_json(&s)["layers"] }))
+    args::json(json!({ "ok": true, "layers": layers_list(&s) }))
 }
 
 fn clear(args: &Args) -> ToolResult {
@@ -322,10 +326,10 @@ fn copy(backend: &CoreMcpBackend, args: &Args) -> ToolResult {
 fn paste(backend: &CoreMcpBackend, args: &Args) -> ToolResult {
     let s = session()?;
     let name = args::opt_str(args, "name")?.map(str::to_owned);
-    if let Some(above) = args::opt_u64(args, "above_id")? {
-        if !s.select_layer(above) {
-            return Err(ToolError::new(format!("Unknown layer id {above}")));
-        }
+    if let Some(above) = args::opt_u64(args, "above_id")?
+        && !s.select_layer(above)
+    {
+        return Err(ToolError::new(format!("Unknown layer id {above}")));
     }
     let new_id = if let Some(b64) = args::opt_str(args, "image_base64")? {
         let image = util::decode_base64_image(b64)?;
@@ -343,7 +347,7 @@ fn paste(backend: &CoreMcpBackend, args: &Args) -> ToolResult {
         "ok": true,
         "id": new_id,
         "layer": find_layer(&s, new_id).map(|l| layer_json(&l)),
-        "layers": layers_json(&s)["layers"],
+        "layers": layers_list(&s),
     }))
 }
 
@@ -421,13 +425,18 @@ fn set_pixels(args: &Args) -> ToolResult {
             else {
                 continue;
             };
-            let a = u16::from(px[3]);
+            let [red, green, blue, alpha] = px else {
+                continue;
+            };
+            let a = u16::from(*alpha);
             let dst = (y * cw as usize + x) * 4;
-            if let Some(out) = full.get_mut(dst..dst + 4) {
-                out[0] = ((u16::from(px[0]) * a + 127) / 255) as u8;
-                out[1] = ((u16::from(px[1]) * a + 127) / 255) as u8;
-                out[2] = ((u16::from(px[2]) * a + 127) / 255) as u8;
-                out[3] = px[3];
+            if let Some(out) = full.get_mut(dst..dst + 4)
+                && let [out_r, out_g, out_b, out_a] = out
+            {
+                *out_r = ((u16::from(*red) * a + 127) / 255) as u8;
+                *out_g = ((u16::from(*green) * a + 127) / 255) as u8;
+                *out_b = ((u16::from(*blue) * a + 127) / 255) as u8;
+                *out_a = *alpha;
             }
         }
     }
