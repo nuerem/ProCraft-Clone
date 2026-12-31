@@ -1,6 +1,9 @@
 import java.io.ByteArrayOutputStream
+import java.nio.file.Files
+import java.util.Base64
 import java.util.Properties
 import javax.inject.Inject
+import org.gradle.api.GradleException
 import org.gradle.process.ExecOperations
 
 plugins {
@@ -15,25 +18,72 @@ val rustAbis: List<String> =
     providers.gradleProperty("procraft.abis").getOrElse("arm64-v8a,x86_64").split(',').map { it.trim() }.filter { it.isNotEmpty() }
 val minApi = 26
 
-// The app's version: gradle.properties' procraft.version, or the version tag's when the release
-// workflow builds a release or a nightly. The version code follows from it (0.0.1-beta → 101,
-// 0.0.1-beta.2 → 102, 0.0.1 → 199, 0.1.0-beta → 10001), so a pre-release comes before its release
-// and every release before the next version's pre-releases; times ten plus the ABI of a one-ABI
-// build (armeabi-v7a 1, arm64-v8a 2, x86_64 3; 0 for several), so each APK of a release has its
-// own code. A nightly (<version>-nightly.<YYYYMMDD>.<n>) is named in full, so About and the log say
-// which build runs, but keeps its version's code: Android installs an APK over one with the same
-// code, so a nightly goes over the release it was built from (and that release back over it), and
-// the next release's higher code over it. The core's library is built with the same name
+// The app's version name comes from, in order: an explicit -Pprocraft.version or PROCRAFT_VERSION
+// (the way a workflow passes a version), the git tag in GitHub Actions (v1.2.3 names 1.2.3,
+// v1.2.3-beta.1 names 1.2.3-beta.1; build metadata is dropped), else gradle.properties'
+// procraft.version. The version code follows from the
+// version name (0.0.1-beta → 101, 0.0.1-beta.2 → 102, 0.0.1 → 199, 0.1.0-beta → 10001), so a
+// pre-release comes before its release and every release before the next version's pre-releases;
+// times ten plus the ABI of a one-ABI build (armeabi-v7a 1, arm64-v8a 2, x86_64 3; 0 for several),
+// so each APK of a release has its own code. That is
+// ((major * 100 + minor) * 100 + patch) * 100 + pre (99 for a release), times 10 plus the ABI:
+// major * 10_000_000 + minor * 100_000 + patch * 1_000 + pre * 10 + ABI, monotonic as before.
+// A nightly (<version>-nightly.<YYYYMMDD>.<n>) is named in full, so About and the log say which
+// build runs, but keeps its version's code: Android installs an APK over one with the same code,
+// so a nightly goes over the release it was built from (and that release back over it), and the
+// next release's higher code over it. The core's library is built with the same name
 // (PROCRAFT_APP_VERSION).
-val appVersion: String = providers.gradleProperty("procraft.version").get()
-val appVersionCode: Int = versionCodeOf(appVersion, "procraft.version", "procraft.versionCode")
+val listedVersion: String = providers.gradleProperty("procraft.version").get()
+val listedVersionCode: String? = providers.gradleProperty("procraft.versionCode").orNull
+
+fun versionFromTag(tag: String): String? =
+    Regex("""^v?(\d+\.\d+\.\d+(?:-[0-9A-Za-z.-]+)?)(?:\+[0-9A-Za-z.-]+)?$""")
+        .matchEntire(tag.trim())?.groupValues?.get(1)
+
+val tagVersion: String? = run {
+    val refType = providers.environmentVariable("GITHUB_REF_TYPE").orNull
+    val ref = providers.environmentVariable("GITHUB_REF").orNull.orEmpty()
+    val refName = providers.environmentVariable("GITHUB_REF_NAME").orNull
+    val tag = when {
+        refType == "tag" -> refName ?: ref.removePrefix("refs/tags/").takeIf { it != ref }
+        refType != null -> null
+        else -> ref.removePrefix("refs/tags/").takeIf { it != ref }
+    }?.trim()?.takeIf { it.isNotEmpty() }
+    tag?.let { versionFromTag(it) }
+}
+
+val explicitVersion: String? =
+    gradle.startParameter.projectProperties["procraft.version"]?.trim()?.takeIf { it.isNotEmpty() }
+        ?: providers.environmentVariable("PROCRAFT_VERSION").orNull?.trim()?.takeIf { it.isNotEmpty() }
+
+val appVersion: String = explicitVersion ?: tagVersion ?: listedVersion
+val appVersionCode: Int = versionCodeOf(
+    appVersion,
+    "procraft.version",
+    "procraft.versionCode",
+    // The listed code belongs to gradle.properties' listed version; a tag or an explicit
+    // -Pprocraft.version / PROCRAFT_VERSION brings its own computed code.
+    if (explicitVersion == null && tagVersion == null) listedVersionCode else null,
+)
 
 // ProCraft Pocket, the same app under its own app ID, starting on the phone interface: its version
-// and code are numbered the same way, from ../pocket/android/version.properties or -Ppocket.version
+// and code are numbered the same way, from ../pocket/android/version.properties, or -Ppocket.version
+// / PROCRAFT_POCKET_VERSION
 val pocketVersions = Properties().apply { file("../../pocket/android/version.properties").reader().use { load(it) } }
 fun pocketProperty(name: String): String? = providers.gradleProperty(name).orNull ?: pocketVersions.getProperty(name)
-val pocketVersion: String = requireNotNull(pocketProperty("pocket.version"))
-val pocketVersionCode: Int = versionCodeOf(pocketVersion, "pocket.version", "pocket.versionCode", pocketProperty("pocket.versionCode"))
+val listedPocketVersion: String = requireNotNull(pocketVersions.getProperty("pocket.version")) {
+    "pocket/android/version.properties has no pocket.version"
+}
+val explicitPocketVersion: String? =
+    gradle.startParameter.projectProperties["pocket.version"]?.trim()?.takeIf { it.isNotEmpty() }
+        ?: providers.environmentVariable("PROCRAFT_POCKET_VERSION").orNull?.trim()?.takeIf { it.isNotEmpty() }
+val pocketVersion: String = explicitPocketVersion ?: listedPocketVersion
+val pocketVersionCode: Int = versionCodeOf(
+    pocketVersion,
+    "pocket.version",
+    "pocket.versionCode",
+    if (pocketVersion == listedPocketVersion) pocketProperty("pocket.versionCode") else null,
+)
 
 fun versionCodeOf(
     appVersion: String,
@@ -65,11 +115,91 @@ fun versionCodeOf(
     base * 10 + abi
 }
 
-// The release key, when the build is given one (the release workflow passes it from the
-// repository's secrets). Without one a release build is signed with the debug key: it installs,
-// but it can't update a published release; or, with -Pprocraft.unsigned=true, not signed at all.
-val releaseKeystore: String? = providers.environmentVariable("PROCRAFT_KEYSTORE").orNull
+// Release signing: KEYSTORE_PATH is the keystore file, or KEYSTORE_BASE64 (falling back to
+// PROCRAFT_KEYSTORE_BASE64) is decoded into a temporary file outside the repository; the legacy
+// PROCRAFT_KEYSTORE path is the fallback. KEYSTORE_PASSWORD, KEY_ALIAS and KEY_PASSWORD fall back
+// to PROCRAFT_KEYSTORE_PASSWORD, PROCRAFT_KEY_ALIAS and PROCRAFT_KEY_PASSWORD. A release build
+// without complete signing values fails clearly; debug builds are unaffected, and
+// -Pprocraft.unsigned=true still asks for an unsigned release APK.
 val unsignedRelease: Boolean = providers.gradleProperty("procraft.unsigned").orNull == "true"
+
+fun envValue(name: String, legacyName: String? = null): String? {
+    val value = providers.environmentVariable(name).orNull?.trim()?.takeIf { it.isNotEmpty() }
+    if (value != null) return value
+    return legacyName?.let { providers.environmentVariable(it).orNull?.trim()?.takeIf { it.isNotEmpty() } }
+}
+
+fun decodeReleaseKeystore(encoded: String): File {
+    val cleaned = encoded.filterNot { it.isWhitespace() }
+    val bytes = try {
+        Base64.getDecoder().decode(cleaned)
+    } catch (e: IllegalArgumentException) {
+        throw GradleException("Release signing: KEYSTORE_BASE64 is not valid base64: ${e.message}")
+    }
+    if (bytes.isEmpty()) {
+        throw GradleException("Release signing: KEYSTORE_BASE64 decoded to an empty keystore")
+    }
+    // The system temporary directory is outside the repository; never write a key into the tree.
+    val file = Files.createTempFile("procraft-release-", ".keystore").toFile()
+    file.writeBytes(bytes)
+    file.setReadable(false, false)
+    file.setReadable(true, true)
+    file.setWritable(false, false)
+    file.setWritable(true, true)
+    return file
+}
+
+val keystorePath: String? = envValue("KEYSTORE_PATH")
+val keystoreBase64: String? = envValue("KEYSTORE_BASE64", "PROCRAFT_KEYSTORE_BASE64")
+val legacyKeystorePath: String? = envValue("PROCRAFT_KEYSTORE")
+val releaseStorePassword: String? = envValue("KEYSTORE_PASSWORD", "PROCRAFT_KEYSTORE_PASSWORD")
+val releaseKeyAlias: String? = envValue("KEY_ALIAS", "PROCRAFT_KEY_ALIAS")
+val releaseKeyPassword: String? = envValue("KEY_PASSWORD", "PROCRAFT_KEY_PASSWORD")
+
+val missingSigningValues: List<String> = buildList {
+    if (keystorePath == null && keystoreBase64 == null && legacyKeystorePath == null) {
+        add("KEYSTORE_PATH or KEYSTORE_BASE64 (or PROCRAFT_KEYSTORE)")
+    }
+    if (releaseStorePassword == null) add("KEYSTORE_PASSWORD (or PROCRAFT_KEYSTORE_PASSWORD)")
+    if (releaseKeyAlias == null) add("KEY_ALIAS (or PROCRAFT_KEY_ALIAS)")
+    if (releaseKeyPassword == null) add("KEY_PASSWORD (or PROCRAFT_KEY_PASSWORD)")
+}
+
+/** Whether a requested Gradle task builds (or packages) a release variant. */
+fun taskRequestsReleaseBuild(task: String): Boolean {
+    val leaf = task.substringAfterLast(':')
+    if (leaf.contains("Debug") || leaf.startsWith("test") || leaf.startsWith("lint") ||
+        leaf.startsWith("compile") || leaf.startsWith("check") || leaf.startsWith("clean") ||
+        leaf == "tasks" || leaf == "help" || leaf == "projects"
+    ) return false
+    return leaf.contains("Release") ||
+        leaf in setOf("assemble", "build", "bundle", "install", "publish") ||
+        leaf.startsWith("assemble") || leaf.startsWith("bundle") ||
+        leaf.startsWith("install") || leaf.startsWith("publish") || leaf.startsWith("package")
+}
+val releaseBuildRequested: Boolean = gradle.startParameter.taskNames.any(::taskRequestsReleaseBuild)
+
+val releaseStoreFile: File? = when {
+    unsignedRelease -> null
+    missingSigningValues.isNotEmpty() -> {
+        if (releaseBuildRequested) {
+            throw GradleException(
+                "Release signing is not configured; missing ${missingSigningValues.joinToString(", ")}. " +
+                    "Set KEYSTORE_PATH or KEYSTORE_BASE64, KEYSTORE_PASSWORD, KEY_ALIAS and KEY_PASSWORD " +
+                    "(the legacy PROCRAFT_KEYSTORE* names are also accepted), or pass " +
+                    "-Pprocraft.unsigned=true to build an unsigned release.",
+            )
+        }
+        null
+    }
+    keystorePath != null -> file(keystorePath)
+    keystoreBase64 != null -> decodeReleaseKeystore(keystoreBase64)
+    else -> file(requireNotNull(legacyKeystorePath))
+}
+
+if (releaseBuildRequested && releaseStoreFile != null && !releaseStoreFile.isFile) {
+    throw GradleException("Release signing keystore does not exist: ${releaseStoreFile.absolutePath}")
+}
 
 /** rustup's `cargo` (Android Studio may not see rustup's PATH), else `cargo` from PATH; `CARGO` overrides. */
 val cargoExecutable: String = run {
@@ -213,12 +343,12 @@ android {
     }
 
     signingConfigs {
-        if (releaseKeystore != null) {
+        if (releaseStoreFile != null) {
             create("release") {
-                storeFile = file(releaseKeystore)
-                storePassword = providers.environmentVariable("PROCRAFT_KEYSTORE_PASSWORD").orNull
-                keyAlias = providers.environmentVariable("PROCRAFT_KEY_ALIAS").orNull
-                keyPassword = providers.environmentVariable("PROCRAFT_KEY_PASSWORD").orNull
+                storeFile = releaseStoreFile
+                storePassword = releaseStorePassword
+                keyAlias = releaseKeyAlias
+                keyPassword = releaseKeyPassword
             }
         }
     }
@@ -231,7 +361,7 @@ android {
             isMinifyEnabled = true
             isShrinkResources = true
             proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro")
-            signingConfig = if (unsignedRelease) null else signingConfigs.findByName("release") ?: signingConfigs.getByName("debug")
+            signingConfig = if (unsignedRelease) null else signingConfigs.findByName("release")
             vcsInfo { include = false }
         }
     }
@@ -245,6 +375,7 @@ android {
     }
     buildFeatures {
         compose = true
+        buildConfig = true
     }
     // Robolectric's Android for the Compose touch tests
     testOptions {

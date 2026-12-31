@@ -4601,6 +4601,7 @@ class CanvasViewModel(app: Application) : AndroidViewModel(app) {
         closePluginPanel()
         val lapse = timeLapse
         session = null
+        io.github.artcraftandroid.procraft.mcp.McpController.onSessionChanged(null)
         wideColorWindow = false
         artworkDir = null
         panel = Panel.NONE
@@ -4991,6 +4992,7 @@ class CanvasViewModel(app: Application) : AndroidViewModel(app) {
         }
         s.useColourHistory(colourHistory)
         session = s
+        io.github.artcraftandroid.procraft.mcp.McpController.onSessionChanged(s)
         reopenedSeen = s.reopenedAfterLoss()
         val model = s.modelInfo()
         modelOpen = model != null
@@ -11754,6 +11756,7 @@ class CanvasViewModel(app: Application) : AndroidViewModel(app) {
         saveNow()
         session?.stopAutosave()
         session = null
+        io.github.artcraftandroid.procraft.mcp.McpController.onSessionChanged(null)
         pourThread.shutdown()
     }
 

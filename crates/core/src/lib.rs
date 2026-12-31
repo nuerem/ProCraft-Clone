@@ -148,6 +148,8 @@ mod lost;
 mod low_storage_tests;
 #[cfg(test)]
 mod many_brushes_tests;
+#[cfg(feature = "mcp")]
+mod mcp;
 mod memory_ceiling;
 #[cfg(test)]
 mod memory_tests;
@@ -4067,7 +4069,7 @@ impl CanvasSession {
             reference_window: Default::default(),
             reference_picture: None,
         };
-        Arc::new_cyclic(|me| CanvasSession {
+        let session = Arc::new_cyclic(|me| CanvasSession {
             me: me.clone(),
             shared: Arc::new(Shared {
                 state: parking_lot::Mutex::new(state),
@@ -4137,7 +4139,10 @@ impl CanvasSession {
                 folders: Mutex::new(None),
                 reopened: std::sync::atomic::AtomicU64::new(0),
             }),
-        })
+        });
+        #[cfg(feature = "mcp")]
+        crate::mcp::note_session(&session);
+        session
     }
 }
 

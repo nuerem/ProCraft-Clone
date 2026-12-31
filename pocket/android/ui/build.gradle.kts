@@ -83,6 +83,9 @@ val sharedFromApp = listOf(
     "io/github/artcraftandroid/procraft/ui/TextTouches.kt",
     // what a selection being made and a transform's nodes show over the canvas
     "io/github/artcraftandroid/procraft/ui/SelectionMarks.kt",
+    // the MCP server toggle, shared by both interfaces
+    "io/github/artcraftandroid/procraft/mcp/McpController.kt",
+    "io/github/artcraftandroid/procraft/ui/McpDialog.kt",
 )
 
 androidComponents {

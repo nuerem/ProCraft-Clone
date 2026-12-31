@@ -198,6 +198,7 @@ fun PocketCanvas(vm: PocketViewModel) {
         vm.picking?.let { EyedropperRing(it, vm) }
         if (vm.copyPasteOpen) CopyPastePanel(vm)
         if (vm.canvasInfoOpen) CanvasInfoPage(vm, session)
+        if (vm.mcpOpen) io.github.artcraftandroid.procraft.ui.McpDialog { vm.mcpOpen = false }
         if (vm.replaying) TimeLapseReplay(vm)
         // Share: an animated export's screen, the PDF quality dialog and the Exporting card over them
         vm.exports.animated?.let { AnimatedExportScreen(vm, session, it) }

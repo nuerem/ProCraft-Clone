@@ -1,0 +1,2270 @@
+[
+  {
+    "name": "gallery.list",
+    "description": "List gallery artworks and stacks, newest first.",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "stack": {
+          "type": "string",
+          "description": "Only list inside this stack folder name"
+        }
+      }
+    }
+  },
+  {
+    "name": "gallery.create_canvas",
+    "description": "Create a new blank canvas artwork in the gallery and open it as the current session.",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "width": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 16384
+        },
+        "height": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 16384
+        },
+        "name": {
+          "type": "string"
+        },
+        "dpi": {
+          "type": "number"
+        },
+        "background": {
+          "type": "array",
+          "items": {
+            "type": "number"
+          },
+          "minItems": 3,
+          "maxItems": 3,
+          "description": "sRGB components 0..1"
+        },
+        "background_visible": {
+          "type": "boolean"
+        }
+      },
+      "required": [
+        "width",
+        "height"
+      ]
+    }
+  },
+  {
+    "name": "gallery.open",
+    "description": "Open an existing gallery artwork as the current session, by folder name or exact name.",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "dir": {
+          "type": "string"
+        },
+        "name": {
+          "type": "string"
+        }
+      }
+    }
+  },
+  {
+    "name": "gallery.close",
+    "description": "Close the current artwork, saving it first.",
+    "inputSchema": {
+      "type": "object",
+      "properties": {}
+    }
+  },
+  {
+    "name": "gallery.duplicate",
+    "description": "Duplicate a gallery artwork folder under a new name.",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "dir": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "dir"
+      ]
+    }
+  },
+  {
+    "name": "gallery.delete",
+    "description": "Delete a gallery artwork folder (the current artwork is closed first if it is that one).",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "dir": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "dir"
+      ]
+    }
+  },
+  {
+    "name": "gallery.rename",
+    "description": "Rename a gallery artwork.",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "dir": {
+          "type": "string"
+        },
+        "name": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "dir",
+        "name"
+      ]
+    }
+  },
+  {
+    "name": "gallery.create_stack",
+    "description": "Create a gallery stack, optionally moving artworks into it.",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "name": {
+          "type": "string"
+        },
+        "dirs": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      },
+      "required": [
+        "name"
+      ]
+    }
+  },
+  {
+    "name": "gallery.move_to_stack",
+    "description": "Move a gallery artwork into a stack, or back to the gallery root when stack is omitted or empty.",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "dir": {
+          "type": "string"
+        },
+        "stack": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "dir"
+      ]
+    }
+  },
+  {
+    "name": "gallery.import_image_as_canvas",
+    "description": "Import an image file or base64 image bytes as a new gallery canvas artwork and open it.",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "path": {
+          "type": "string",
+          "description": "Local file path to read"
+        },
+        "image_base64": {
+          "type": "string"
+        },
+        "mime_type": {
+          "type": "string"
+        },
+        "name": {
+          "type": "string"
+        }
+      }
+    }
+  },
+  {
+    "name": "input.pointer_down",
+    "description": "Put a pointer down on the canvas at a canvas-pixel position (converted through the view matrix).",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "x": {
+          "type": "number"
+        },
+        "y": {
+          "type": "number"
+        },
+        "pointer": {
+          "type": "string",
+          "enum": [
+            "finger",
+            "stylus",
+            "eraser",
+            "mouse"
+          ]
+        },
+        "pressure": {
+          "type": "number"
+        },
+        "tilt": {
+          "type": "number"
+        },
+        "orientation": {
+          "type": "number"
+        },
+        "id": {
+          "type": "integer"
+        },
+        "time_ms": {
+          "type": "number"
+        }
+      },
+      "required": [
+        "x",
+        "y"
+      ]
+    }
+  },
+  {
+    "name": "input.pointer_move",
+    "description": "Move the active pointer to a canvas-pixel position, painting or dragging as the current tool does.",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "x": {
+          "type": "number"
+        },
+        "y": {
+          "type": "number"
+        },
+        "pressure": {
+          "type": "number"
+        },
+        "tilt": {
+          "type": "number"
+        },
+        "orientation": {
+          "type": "number"
+        },
+        "id": {
+          "type": "integer"
+        },
+        "time_ms": {
+          "type": "number"
+        }
+      },
+      "required": [
+        "x",
+        "y"
+      ]
+    }
+  },
+  {
+    "name": "input.pointer_up",
+    "description": "Lift the active pointer, optionally at a final canvas-pixel position.",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "x": {
+          "type": "number"
+        },
+        "y": {
+          "type": "number"
+        },
+        "pressure": {
+          "type": "number"
+        },
+        "id": {
+          "type": "integer"
+        },
+        "time_ms": {
+          "type": "number"
+        }
+      }
+    }
+  },
+  {
+    "name": "input.pointer_cancel",
+    "description": "Cancel the active pointer's gesture or stroke.",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "integer"
+        }
+      }
+    }
+  },
+  {
+    "name": "input.tap",
+    "description": "Tap the canvas at a canvas-pixel position (down and up).",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "x": {
+          "type": "number"
+        },
+        "y": {
+          "type": "number"
+        },
+        "pointer": {
+          "type": "string",
+          "enum": [
+            "finger",
+            "stylus",
+            "eraser",
+            "mouse"
+          ]
+        }
+      },
+      "required": [
+        "x",
+        "y"
+      ]
+    }
+  },
+  {
+    "name": "input.double_tap",
+    "description": "Double-tap the canvas at a canvas-pixel position (undo by default).",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "x": {
+          "type": "number"
+        },
+        "y": {
+          "type": "number"
+        }
+      },
+      "required": [
+        "x",
+        "y"
+      ]
+    }
+  },
+  {
+    "name": "input.long_press",
+    "description": "Press and hold the canvas at a canvas-pixel position for the given duration (default 650 ms).",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "x": {
+          "type": "number"
+        },
+        "y": {
+          "type": "number"
+        },
+        "duration_ms": {
+          "type": "number"
+        },
+        "pointer": {
+          "type": "string",
+          "enum": [
+            "finger",
+            "stylus",
+            "eraser",
+            "mouse"
+          ]
+        }
+      },
+      "required": [
+        "x",
+        "y"
+      ]
+    }
+  },
+  {
+    "name": "input.stroke",
+    "description": "Draw a full stroke through canvas-pixel points with the current brush and colour.",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "points": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "x": {
+                "type": "number"
+              },
+              "y": {
+                "type": "number"
+              },
+              "pressure": {
+                "type": "number"
+              },
+              "tilt": {
+                "type": "number"
+              },
+              "orientation": {
+                "type": "number"
+              },
+              "time_ms": {
+                "type": "number"
+              }
+            },
+            "required": [
+              "x",
+              "y"
+            ]
+          },
+          "description": "Canvas-pixel samples with optional pressure (0..1), tilt, orientation and time_ms"
+        },
+        "pointer": {
+          "type": "string",
+          "enum": [
+            "finger",
+            "stylus",
+            "eraser",
+            "mouse"
+          ]
+        },
+        "end_cancel": {
+          "type": "boolean"
+        }
+      },
+      "required": [
+        "points"
+      ]
+    }
+  },
+  {
+    "name": "input.gesture",
+    "description": "Perform a canvas gesture: pinch_zoom, rotate, pan, two_finger_undo, three_finger_redo, quickshape_snap_hold, scrub_to_clear, or quickfit.",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "gesture": {
+          "type": "string",
+          "enum": [
+            "pinch_zoom",
+            "rotate",
+            "pan",
+            "two_finger_undo",
+            "three_finger_redo",
+            "quickshape_snap_hold",
+            "scrub_to_clear",
+            "quickfit"
+          ]
+        },
+        "x": {
+          "type": "number"
+        },
+        "y": {
+          "type": "number"
+        },
+        "dx": {
+          "type": "number"
+        },
+        "dy": {
+          "type": "number"
+        },
+        "scale": {
+          "type": "number"
+        },
+        "rotation": {
+          "type": "number"
+        },
+        "steps": {
+          "type": "integer"
+        }
+      },
+      "required": [
+        "gesture"
+      ]
+    }
+  },
+  {
+    "name": "input.key",
+    "description": "Send a keyboard shortcut or named app action (undo, redo, quickshape, clear_layer, pick_colour, fit_view, actual_size, turn_view, upright, quick_menu, brush_size_up, brush_size_down, opacity_up, opacity_down, swap_colour, ...).",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "key": {
+          "type": "string",
+          "description": "Named shortcut, e.g. undo, redo, fit_view, actual_size, upright, quickshape, clear_layer, pick_colour"
+        },
+        "command": {
+          "type": "boolean"
+        },
+        "shift": {
+          "type": "boolean"
+        },
+        "alt": {
+          "type": "boolean"
+        }
+      },
+      "required": [
+        "key"
+      ]
+    }
+  },
+  {
+    "name": "canvas.get_state",
+    "description": "Return the current canvas state: artwork name, size, dpi, view matrix, background, selection, tool, colour, brush, layer and adjustment state.",
+    "inputSchema": {
+      "type": "object",
+      "properties": {}
+    }
+  },
+  {
+    "name": "canvas.screenshot",
+    "description": "Capture a PNG screenshot of the canvas artwork or the full app UI. Returns base64 image content and optionally writes a file.",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "scope": {
+          "type": "string",
+          "enum": [
+            "canvas",
+            "full_ui"
+          ],
+          "description": "canvas (default) or full_ui (host screenshot, falls back to canvas)"
+        },
+        "max_side": {
+          "type": "integer",
+          "minimum": 1,
+          "description": "Maximum side in pixels, default 2048"
+        },
+        "path": {
+          "type": "string",
+          "description": "Optional output PNG file path"
+        },
+        "return_base64": {
+          "type": "boolean",
+          "description": "Include base64 data in the JSON result (default true)"
+        }
+      }
+    }
+  },
+  {
+    "name": "canvas.set_view",
+    "description": "Change the canvas view zoom, rotation, pan (canvas pixels), fit, actual size, or turn upright.",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "scale": {
+          "type": "number",
+          "description": "Relative zoom factor to apply (1 fits)"
+        },
+        "rotation": {
+          "type": "number",
+          "description": "Relative rotation in radians"
+        },
+        "pan_x": {
+          "type": "number"
+        },
+        "pan_y": {
+          "type": "number"
+        },
+        "fit": {
+          "type": "boolean"
+        },
+        "actual_size": {
+          "type": "boolean"
+        },
+        "turn_view": {
+          "type": "number"
+        },
+        "upright": {
+          "type": "boolean"
+        },
+        "center_x": {
+          "type": "number"
+        },
+        "center_y": {
+          "type": "number"
+        }
+      }
+    }
+  },
+  {
+    "name": "canvas.crop_resize",
+    "description": "Crop and/or resize the canvas. Uses x, y, width, height in canvas pixels and optionally resamples to new_width x new_height.",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "x": {
+          "type": "number"
+        },
+        "y": {
+          "type": "number"
+        },
+        "width": {
+          "type": "number"
+        },
+        "height": {
+          "type": "number"
+        },
+        "angle": {
+          "type": "number"
+        },
+        "resample": {
+          "type": "boolean"
+        },
+        "new_width": {
+          "type": "integer"
+        },
+        "new_height": {
+          "type": "integer"
+        },
+        "dpi": {
+          "type": "number"
+        },
+        "keep": {
+          "type": "boolean"
+        }
+      },
+      "required": [
+        "width",
+        "height"
+      ]
+    }
+  },
+  {
+    "name": "canvas.guides",
+    "description": "Read or change the drawing guide (grid, isometric, perspective, symmetry). Omit changes to read the guide.",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "on": {
+          "type": "boolean"
+        },
+        "kind": {
+          "type": "string",
+          "enum": [
+            "grid",
+            "isometric",
+            "perspective",
+            "symmetry"
+          ]
+        },
+        "opacity": {
+          "type": "number"
+        },
+        "thickness": {
+          "type": "number"
+        },
+        "size": {
+          "type": "number"
+        },
+        "hue": {
+          "type": "number"
+        },
+        "length": {
+          "type": "string"
+        },
+        "unit": {
+          "type": "string",
+          "enum": [
+            "px",
+            "percent",
+            "cm",
+            "mm",
+            "in"
+          ]
+        },
+        "symmetry": {
+          "type": "string",
+          "enum": [
+            "vertical",
+            "horizontal",
+            "quadrant",
+            "radial",
+            "none"
+          ]
+        },
+        "rotational": {
+          "type": "boolean"
+        },
+        "assisted": {
+          "type": "boolean"
+        },
+        "centre": {
+          "oneOf": [
+            {
+              "type": "string",
+              "const": "reset"
+            },
+            {
+              "type": "object",
+              "properties": {
+                "x": {
+                  "type": "number"
+                },
+                "y": {
+                  "type": "number"
+                }
+              },
+              "required": [
+                "x",
+                "y"
+              ]
+            }
+          ]
+        },
+        "turn": {
+          "type": "number"
+        },
+        "edit": {
+          "type": "string",
+          "enum": [
+            "begin",
+            "end_keep",
+            "end_cancel"
+          ]
+        }
+      }
+    }
+  },
+  {
+    "name": "canvas.text",
+    "description": "Add or edit text on the canvas, or inspect the text layer when only layer_id is given.",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "integer",
+          "description": "Layer id of an existing text layer to edit; omit to start new text"
+        },
+        "text": {
+          "type": "string"
+        },
+        "x": {
+          "type": "number"
+        },
+        "y": {
+          "type": "number"
+        },
+        "width": {
+          "type": "number"
+        },
+        "font": {
+          "type": "string"
+        },
+        "style": {
+          "type": "string"
+        },
+        "size": {
+          "type": "number"
+        },
+        "kerning": {
+          "type": "number"
+        },
+        "tracking": {
+          "type": "number"
+        },
+        "leading": {
+          "type": "number"
+        },
+        "opacity": {
+          "type": "number"
+        },
+        "align": {
+          "type": "string",
+          "enum": [
+            "left",
+            "center",
+            "right",
+            "justify"
+          ]
+        },
+        "underline": {
+          "type": "boolean"
+        },
+        "outline": {
+          "type": "boolean"
+        },
+        "vertical": {
+          "type": "boolean"
+        },
+        "all_caps": {
+          "type": "boolean"
+        },
+        "color": {
+          "type": "array",
+          "items": {
+            "type": "number"
+          },
+          "minItems": 3,
+          "maxItems": 3,
+          "description": "sRGB components 0..1"
+        },
+        "keep": {
+          "type": "boolean",
+          "description": "Commit the edit (default true)"
+        }
+      }
+    }
+  },
+  {
+    "name": "canvas.reference_window",
+    "description": "Read or change the reference window, its image or extra reference windows.",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "action": {
+          "type": "string",
+          "enum": [
+            "get",
+            "set",
+            "add",
+            "remove",
+            "picture_set",
+            "picture_clear"
+          ]
+        },
+        "index": {
+          "type": "integer"
+        },
+        "state": {
+          "type": "object",
+          "description": "ReferenceWindowState fields to change: shown, width, height, placed, x, y, shows"
+        },
+        "image_base64": {
+          "type": "string"
+        },
+        "image_path": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "action"
+      ]
+    }
+  },
+  {
+    "name": "brush.list_sets",
+    "description": "List brush sets in the current brush library.",
+    "inputSchema": {
+      "type": "object",
+      "properties": {}
+    }
+  },
+  {
+    "name": "brush.list",
+    "description": "List brushes in a brush set, or all sets when set is omitted.",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "set": {
+          "oneOf": [
+            {
+              "type": "integer"
+            },
+            {
+              "type": "string"
+            }
+          ],
+          "description": "Set index or name"
+        }
+      }
+    }
+  },
+  {
+    "name": "brush.select",
+    "description": "Select the current brush by brush id, or by set index/name and brush index.",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "integer"
+        },
+        "set": {
+          "oneOf": [
+            {
+              "type": "integer"
+            },
+            {
+              "type": "string"
+            }
+          ]
+        },
+        "index": {
+          "type": "integer"
+        }
+      }
+    }
+  },
+  {
+    "name": "brush.set_size_opacity",
+    "description": "Set the current tool's brush size and/or opacity sliders (0..1).",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "size": {
+          "type": "number"
+        },
+        "opacity": {
+          "type": "number"
+        }
+      }
+    }
+  },
+  {
+    "name": "brush.create",
+    "description": "Create a new plain brush in a set (default: top set) and select it.",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "set": {
+          "oneOf": [
+            {
+              "type": "integer"
+            },
+            {
+              "type": "string"
+            }
+          ]
+        },
+        "name": {
+          "type": "string"
+        }
+      }
+    }
+  },
+  {
+    "name": "brush.duplicate",
+    "description": "Duplicate a brush.",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "integer"
+        }
+      },
+      "required": [
+        "id"
+      ]
+    }
+  },
+  {
+    "name": "brush.delete",
+    "description": "Delete a brush.",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "integer"
+        }
+      },
+      "required": [
+        "id"
+      ]
+    }
+  },
+  {
+    "name": "brush.get_settings",
+    "description": "Get the current brush settings, or another brush's settings by id.",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "integer"
+        },
+        "keys": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      }
+    }
+  },
+  {
+    "name": "brush.update_settings",
+    "description": "Update the current brush (or brush by id): rename it and set studio controls by key.",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "integer"
+        },
+        "name": {
+          "type": "string"
+        },
+        "settings": {
+          "type": "object",
+          "additionalProperties": {
+            "type": "number"
+          }
+        },
+        "reset": {
+          "type": "boolean"
+        }
+      }
+    }
+  },
+  {
+    "name": "brush.import",
+    "description": "Import brushes from a file path or base64 bytes. Supports .brush, .brushset, .brushlibrary, .abr, .gbr, .gih, .vbr, .kpp, .bundle, .sut, .sutg and ibisPaint QR png/jpg.",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "path": {
+          "type": "string"
+        },
+        "data_base64": {
+          "type": "string"
+        },
+        "file_name": {
+          "type": "string"
+        },
+        "format": {
+          "type": "string"
+        }
+      }
+    }
+  },
+  {
+    "name": "brush.test_stroke",
+    "description": "Render a test stroke preview of a brush and return it as a PNG image.",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "brush_id": {
+          "type": "integer"
+        },
+        "set": {
+          "oneOf": [
+            {
+              "type": "integer"
+            },
+            {
+              "type": "string"
+            }
+          ]
+        },
+        "index": {
+          "type": "integer"
+        },
+        "width": {
+          "type": "integer",
+          "minimum": 8,
+          "maximum": 2048
+        },
+        "height": {
+          "type": "integer",
+          "minimum": 8,
+          "maximum": 1024
+        }
+      }
+    }
+  },
+  {
+    "name": "layer.list",
+    "description": "List layers top to bottom with id, name, kind, visibility, opacity, blend, lock, clipping and mask state.",
+    "inputSchema": {
+      "type": "object",
+      "properties": {}
+    }
+  },
+  {
+    "name": "layer.create",
+    "description": "Create a new empty layer above the current layer (or above the layer with above_id) and select it.",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "name": {
+          "type": "string"
+        },
+        "above_id": {
+          "type": "integer"
+        }
+      }
+    }
+  },
+  {
+    "name": "layer.create_group",
+    "description": "Create a new group containing the current layer and any picked layers (or the listed layer ids), and name it.",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "name": {
+          "type": "string"
+        },
+        "layers": {
+          "type": "array",
+          "items": {
+            "type": "integer"
+          }
+        }
+      }
+    }
+  },
+  {
+    "name": "layer.duplicate",
+    "description": "Duplicate a layer (default: current layer).",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "integer"
+        }
+      }
+    }
+  },
+  {
+    "name": "layer.delete",
+    "description": "Delete a layer (default: current layer).",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "integer"
+        }
+      }
+    }
+  },
+  {
+    "name": "layer.reorder",
+    "description": "Move a layer to a new position in the layer stack (0 is bottom).",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "integer"
+        },
+        "position": {
+          "type": "integer"
+        }
+      },
+      "required": [
+        "id",
+        "position"
+      ]
+    }
+  },
+  {
+    "name": "layer.select",
+    "description": "Make a layer the current layer.",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "integer"
+        }
+      },
+      "required": [
+        "id"
+      ]
+    }
+  },
+  {
+    "name": "layer.set_props",
+    "description": "Change layer properties: name, visible, opacity, blend mode id, locked, alpha_locked, clipped, group_collapsed.",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "integer"
+        },
+        "name": {
+          "type": "string"
+        },
+        "visible": {
+          "type": "boolean"
+        },
+        "opacity": {
+          "type": "number"
+        },
+        "blend": {
+          "type": "integer"
+        },
+        "locked": {
+          "type": "boolean"
+        },
+        "alpha_locked": {
+          "type": "boolean"
+        },
+        "clipped": {
+          "type": "boolean"
+        },
+        "group_collapsed": {
+          "type": "boolean"
+        }
+      }
+    }
+  },
+  {
+    "name": "layer.merge_down",
+    "description": "Merge a layer into the layer below it (default: current layer).",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "integer"
+        }
+      }
+    }
+  },
+  {
+    "name": "layer.merge_group",
+    "description": "Flatten a group to one layer when id is given, otherwise merge the current and picked layers.",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "integer"
+        }
+      }
+    }
+  },
+  {
+    "name": "layer.flatten",
+    "description": "Flatten the whole artwork into one layer, or flatten the group with id when given.",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "integer"
+        }
+      }
+    }
+  },
+  {
+    "name": "layer.clear",
+    "description": "Clear a layer's pixels (default: current layer).",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "integer"
+        }
+      }
+    }
+  },
+  {
+    "name": "layer.fill",
+    "description": "Fill a layer with a colour (default: current colour).",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "integer"
+        },
+        "color": {
+          "type": "array",
+          "items": {
+            "type": "number"
+          },
+          "minItems": 3,
+          "maxItems": 3,
+          "description": "sRGB components 0..1"
+        }
+      }
+    }
+  },
+  {
+    "name": "layer.invert",
+    "description": "Invert a layer's colours.",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "integer"
+        }
+      }
+    }
+  },
+  {
+    "name": "layer.copy",
+    "description": "Copy a layer's pixels (within the selection) to the internal clipboard and return them as PNG.",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "integer"
+        }
+      }
+    }
+  },
+  {
+    "name": "layer.paste",
+    "description": "Paste the copied layer pixels, or base64 PNG image data, as a new layer above the current/above_id layer.",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "above_id": {
+          "type": "integer"
+        },
+        "image_base64": {
+          "type": "string"
+        },
+        "name": {
+          "type": "string"
+        }
+      }
+    }
+  },
+  {
+    "name": "layer.get_pixels",
+    "description": "Get a layer's pixels as PNG base64 (default: current layer).",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "integer"
+        },
+        "max_side": {
+          "type": "integer"
+        },
+        "format": {
+          "type": "string",
+          "enum": [
+            "png",
+            "raw"
+          ]
+        }
+      }
+    }
+  },
+  {
+    "name": "layer.set_pixels",
+    "description": "Replace a layer's pixels from PNG base64 (or raw straight RGBA base64 with width/height).",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "integer"
+        },
+        "image_base64": {
+          "type": "string"
+        },
+        "format": {
+          "type": "string",
+          "enum": [
+            "png",
+            "raw"
+          ]
+        },
+        "width": {
+          "type": "integer"
+        },
+        "height": {
+          "type": "integer"
+        }
+      },
+      "required": [
+        "image_base64"
+      ]
+    }
+  },
+  {
+    "name": "color.set",
+    "description": "Set the current paint colour as sRGB 0..1 components.",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "r": {
+          "type": "number"
+        },
+        "g": {
+          "type": "number"
+        },
+        "b": {
+          "type": "number"
+        }
+      },
+      "required": [
+        "r",
+        "g",
+        "b"
+      ]
+    }
+  },
+  {
+    "name": "color.eyedrop",
+    "description": "Pick the colour under a canvas pixel and set it as the current paint colour.",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "x": {
+          "type": "number"
+        },
+        "y": {
+          "type": "number"
+        }
+      },
+      "required": [
+        "x",
+        "y"
+      ]
+    }
+  },
+  {
+    "name": "color.get_history",
+    "description": "Return the recently used colours, newest first.",
+    "inputSchema": {
+      "type": "object",
+      "properties": {}
+    }
+  },
+  {
+    "name": "color.fill_drop",
+    "description": "Flood-fill a region at a canvas pixel with a colour (default: current colour), tolerance 0..1.",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "x": {
+          "type": "number"
+        },
+        "y": {
+          "type": "number"
+        },
+        "color": {
+          "type": "array",
+          "items": {
+            "type": "number"
+          },
+          "minItems": 3,
+          "maxItems": 3,
+          "description": "sRGB components 0..1"
+        },
+        "threshold": {
+          "type": "number"
+        },
+        "commit": {
+          "type": "boolean"
+        }
+      },
+      "required": [
+        "x",
+        "y"
+      ]
+    }
+  },
+  {
+    "name": "palette.list",
+    "description": "List palettes with their swatches as #RRGGBB or null.",
+    "inputSchema": {
+      "type": "object",
+      "properties": {}
+    }
+  },
+  {
+    "name": "palette.create",
+    "description": "Create a palette with optional colours.",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "name": {
+          "type": "string"
+        },
+        "colors": {
+          "type": "array",
+          "items": {
+            "oneOf": [
+              {
+                "type": "string",
+                "description": "#RRGGBB"
+              },
+              {
+                "type": "array",
+                "items": {
+                  "type": "number"
+                },
+                "minItems": 3,
+                "maxItems": 3,
+                "description": "sRGB components 0..1"
+              }
+            ]
+          }
+        }
+      },
+      "required": [
+        "name"
+      ]
+    }
+  },
+  {
+    "name": "palette.update",
+    "description": "Rename a palette and/or replace its swatches.",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "index": {
+          "type": "integer"
+        },
+        "name": {
+          "type": "string"
+        },
+        "colors": {
+          "type": "array",
+          "items": {
+            "oneOf": [
+              {
+                "type": "string",
+                "description": "#RRGGBB"
+              },
+              {
+                "type": "array",
+                "items": {
+                  "type": "number"
+                },
+                "minItems": 3,
+                "maxItems": 3,
+                "description": "sRGB components 0..1"
+              }
+            ]
+          }
+        }
+      },
+      "required": [
+        "index"
+      ]
+    }
+  },
+  {
+    "name": "palette.delete",
+    "description": "Delete a palette by index.",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "index": {
+          "type": "integer"
+        }
+      },
+      "required": [
+        "index"
+      ]
+    }
+  },
+  {
+    "name": "adjust.apply",
+    "description": "Apply an adjustment to the current layer as one undo step. Categories: HSB, color balance, curves, gradient map, blurs (blur, motion blur, perspective blur), noise, sharpen, bloom, glitch, halftone, chromatic aberration, liquify, clone (layer or painted-mask).",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "adjustment": {
+          "type": "string",
+          "enum": [
+            "hsb",
+            "color_balance",
+            "curves",
+            "gradient_map",
+            "blur",
+            "motion_blur",
+            "perspective_blur",
+            "noise",
+            "sharpen",
+            "bloom",
+            "glitch",
+            "halftone",
+            "chromatic_aberration",
+            "liquify",
+            "clone"
+          ]
+        },
+        "params": {
+          "type": "object",
+          "description": "Adjustment parameters: hsb{hue,saturation,brightness}, color_balance{shadows,midtones,highlights}, curves{all,red,green,blue}, gradient_map{stops,amount}, blur{amount}, motion_blur{dx,dy}, perspective_blur{amount}, noise{kind,amount,scale,octaves,turbulence,multi,added}, sharpen{amount}, bloom{amount,transition,size,burn}, glitch{kind,amount,values,zoom}, halftone{kind,amount}, chromatic_aberration{kind,amount,dx,dy,a,b}, liquify{amount,strokes}, clone{source:{x,y}, strokes:[{points, pressure}]}"
+        }
+      },
+      "required": [
+        "adjustment"
+      ]
+    }
+  },
+  {
+    "name": "adjust.preview",
+    "description": "Start or update a non-destructive adjustment preview; commit or cancel it, or toggle the original view.",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "adjustment": {
+          "type": "string",
+          "enum": [
+            "hsb",
+            "color_balance",
+            "curves",
+            "gradient_map",
+            "blur",
+            "motion_blur",
+            "perspective_blur",
+            "noise",
+            "sharpen",
+            "bloom",
+            "glitch",
+            "halftone",
+            "chromatic_aberration",
+            "liquify",
+            "clone"
+          ]
+        },
+        "params": {
+          "type": "object",
+          "description": "Adjustment parameters: hsb{hue,saturation,brightness}, color_balance{shadows,midtones,highlights}, curves{all,red,green,blue}, gradient_map{stops,amount}, blur{amount}, motion_blur{dx,dy}, perspective_blur{amount}, noise{kind,amount,scale,octaves,turbulence,multi,added}, sharpen{amount}, bloom{amount,transition,size,burn}, glitch{kind,amount,values,zoom}, halftone{kind,amount}, chromatic_aberration{kind,amount,dx,dy,a,b}, liquify{amount,strokes}, clone{source:{x,y}, strokes:[{points, pressure}]}"
+        },
+        "original": {
+          "type": "boolean"
+        },
+        "commit": {
+          "type": "boolean"
+        },
+        "cancel": {
+          "type": "boolean"
+        },
+        "screenshot": {
+          "type": "boolean"
+        },
+        "max_side": {
+          "type": "integer"
+        },
+        "scope": {
+          "type": "string",
+          "enum": [
+            "canvas",
+            "full_ui"
+          ]
+        }
+      }
+    }
+  },
+  {
+    "name": "select.automatic",
+    "description": "Select a contiguous colour region by tapping a canvas pixel (colour tolerance 0..1).",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "x": {
+          "type": "number"
+        },
+        "y": {
+          "type": "number"
+        },
+        "threshold": {
+          "type": "number"
+        },
+        "mode": {
+          "type": "string",
+          "enum": [
+            "add",
+            "remove"
+          ]
+        }
+      },
+      "required": [
+        "x",
+        "y"
+      ]
+    }
+  },
+  {
+    "name": "select.freehand",
+    "description": "Select the polygon enclosed by a freehand path of canvas-pixel points.",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "points": {
+          "type": "array",
+          "items": {
+            "type": "array",
+            "items": {
+              "type": "number"
+            },
+            "minItems": 2,
+            "maxItems": 2,
+            "description": "[x, y] in canvas pixels"
+          },
+          "description": "Polyline points [x, y] in canvas pixels"
+        },
+        "mode": {
+          "type": "string",
+          "enum": [
+            "add",
+            "remove"
+          ]
+        }
+      },
+      "required": [
+        "points"
+      ]
+    }
+  },
+  {
+    "name": "select.shape",
+    "description": "Select a rectangle or ellipse between two canvas-pixel corners.",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "shape": {
+          "type": "string",
+          "enum": [
+            "rect",
+            "ellipse"
+          ]
+        },
+        "x0": {
+          "type": "number"
+        },
+        "y0": {
+          "type": "number"
+        },
+        "x1": {
+          "type": "number"
+        },
+        "y1": {
+          "type": "number"
+        },
+        "mode": {
+          "type": "string",
+          "enum": [
+            "add",
+            "remove"
+          ]
+        }
+      },
+      "required": [
+        "x0",
+        "y0",
+        "x1",
+        "y1"
+      ]
+    }
+  },
+  {
+    "name": "select.feather",
+    "description": "Feather the selection edges by amount 0..1.",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "amount": {
+          "type": "number"
+        },
+        "done": {
+          "type": "boolean"
+        }
+      },
+      "required": [
+        "amount"
+      ]
+    }
+  },
+  {
+    "name": "select.invert",
+    "description": "Invert the current selection.",
+    "inputSchema": {
+      "type": "object",
+      "properties": {}
+    }
+  },
+  {
+    "name": "select.clear",
+    "description": "Clear the selection (select nothing).",
+    "inputSchema": {
+      "type": "object",
+      "properties": {}
+    }
+  },
+  {
+    "name": "select.get_bounds",
+    "description": "Return whether there is a selection and its bounds in canvas pixels.",
+    "inputSchema": {
+      "type": "object",
+      "properties": {}
+    }
+  },
+  {
+    "name": "transform.start",
+    "description": "Start a free transform on the current layer and return its bounding box and handles.",
+    "inputSchema": {
+      "type": "object",
+      "properties": {}
+    }
+  },
+  {
+    "name": "transform.apply",
+    "description": "Apply one transform change or finish the transform, keeping (default) or cancelling it.",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "action": {
+          "type": "string",
+          "enum": [
+            "commit",
+            "cancel",
+            "apply",
+            "flip_horizontal",
+            "flip_vertical",
+            "rotate_90_cw",
+            "rotate_90_ccw",
+            "rotate_180",
+            "reset"
+          ]
+        },
+        "x": {
+          "type": "number"
+        },
+        "y": {
+          "type": "number"
+        },
+        "width": {
+          "type": "number"
+        },
+        "height": {
+          "type": "number"
+        },
+        "angle": {
+          "type": "number"
+        },
+        "nudge_x": {
+          "type": "number"
+        },
+        "nudge_y": {
+          "type": "number"
+        },
+        "kind": {
+          "type": "string"
+        },
+        "commit": {
+          "type": "boolean"
+        }
+      }
+    }
+  },
+  {
+    "name": "transform.cancel",
+    "description": "Cancel the current transform and restore the layer.",
+    "inputSchema": {
+      "type": "object",
+      "properties": {}
+    }
+  },
+  {
+    "name": "recolor.apply",
+    "description": "Recolor (flood fill replacing similar colours) from a canvas pixel with a new colour, tolerance 0..1.",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "x": {
+          "type": "number"
+        },
+        "y": {
+          "type": "number"
+        },
+        "color": {
+          "type": "array",
+          "items": {
+            "type": "number"
+          },
+          "minItems": 3,
+          "maxItems": 3,
+          "description": "sRGB components 0..1"
+        },
+        "threshold": {
+          "type": "number"
+        }
+      },
+      "required": [
+        "x",
+        "y",
+        "color"
+      ]
+    }
+  },
+  {
+    "name": "history.undo",
+    "description": "Undo one or more steps.",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "steps": {
+          "type": "integer",
+          "minimum": 1
+        }
+      }
+    }
+  },
+  {
+    "name": "history.redo",
+    "description": "Redo one or more steps.",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "steps": {
+          "type": "integer",
+          "minimum": 1
+        }
+      }
+    }
+  },
+  {
+    "name": "history.get_stack",
+    "description": "Return undo/redo availability, counts, step names and the edit counter.",
+    "inputSchema": {
+      "type": "object",
+      "properties": {}
+    }
+  },
+  {
+    "name": "animation.toggle",
+    "description": "Turn Animation Assist on or off (toggles when on is omitted).",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "on": {
+          "type": "boolean"
+        }
+      }
+    }
+  },
+  {
+    "name": "animation.list_frames",
+    "description": "List animation frames, playback sequence, and Animation Assist settings.",
+    "inputSchema": {
+      "type": "object",
+      "properties": {}
+    }
+  },
+  {
+    "name": "animation.add_frame",
+    "description": "Add a new empty frame above the current frame.",
+    "inputSchema": {
+      "type": "object",
+      "properties": {}
+    }
+  },
+  {
+    "name": "animation.delete_frame",
+    "description": "Delete an animation frame by layer id or frame index (default: current frame).",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "integer"
+        },
+        "index": {
+          "type": "integer"
+        }
+      }
+    }
+  },
+  {
+    "name": "animation.set_settings",
+    "description": "Change Animation Assist settings: fps, onion_frames, onion_opacity, playback, blend_primary, before, after, background, foreground, pages.",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "fps": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 60
+        },
+        "onion_frames": {
+          "type": "integer"
+        },
+        "onion_opacity": {
+          "type": "number"
+        },
+        "playback": {
+          "type": "string"
+        },
+        "blend_primary": {
+          "type": "boolean"
+        },
+        "before": {
+          "type": "integer"
+        },
+        "after": {
+          "type": "integer"
+        },
+        "background": {
+          "type": "integer"
+        },
+        "foreground": {
+          "type": "integer"
+        },
+        "pages": {
+          "type": "integer"
+        }
+      }
+    }
+  },
+  {
+    "name": "export.image",
+    "description": "Export the artwork as PNG, JPEG, PSD, PDF or TIFF. Writes to path and/or returns base64 when possible.",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "format": {
+          "type": "string",
+          "enum": [
+            "png",
+            "jpeg",
+            "psd",
+            "pdf",
+            "tiff"
+          ]
+        },
+        "path": {
+          "type": "string"
+        },
+        "layers": {
+          "type": "boolean"
+        },
+        "quality": {
+          "type": "integer"
+        },
+        "return_base64": {
+          "type": "boolean"
+        }
+      },
+      "required": [
+        "format"
+      ]
+    }
+  },
+  {
+    "name": "export.animation",
+    "description": "Export the animation as GIF, APNG or MP4 (MP4 requires a host video exporter).",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "format": {
+          "type": "string",
+          "enum": [
+            "gif",
+            "apng",
+            "mp4"
+          ]
+        },
+        "path": {
+          "type": "string"
+        },
+        "max_side": {
+          "type": "integer"
+        },
+        "fps": {
+          "type": "number"
+        },
+        "dither": {
+          "type": "boolean"
+        },
+        "per_frame_palette": {
+          "type": "boolean"
+        },
+        "transparent": {
+          "type": "boolean"
+        }
+      }
+    }
+  },
+  {
+    "name": "export.timelapse",
+    "description": "Export the artwork's recorded time-lapse as GIF or APNG.",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "format": {
+          "type": "string",
+          "enum": [
+            "gif",
+            "apng"
+          ]
+        },
+        "path": {
+          "type": "string"
+        },
+        "max_side": {
+          "type": "integer"
+        },
+        "fps": {
+          "type": "number"
+        },
+        "dither": {
+          "type": "boolean"
+        },
+        "transparent": {
+          "type": "boolean"
+        }
+      }
+    }
+  },
+  {
+    "name": "prefs.get",
+    "description": "Read app preferences, optionally for selected keys.",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "keys": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      }
+    }
+  },
+  {
+    "name": "prefs.set",
+    "description": "Set one or more app preferences.",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "key": {
+          "type": "string"
+        },
+        "value": {},
+        "values": {
+          "type": "object"
+        }
+      }
+    }
+  },
+  {
+    "name": "plugins.list",
+    "description": "List installed plugins with their id, name, version, enabled state, controls, actions and layer kinds.",
+    "inputSchema": {
+      "type": "object",
+      "properties": {}
+    }
+  },
+  {
+    "name": "plugins.enable",
+    "description": "Enable a plugin by id.",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "id"
+      ]
+    }
+  },
+  {
+    "name": "plugins.disable",
+    "description": "Disable a plugin by id.",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "id"
+      ]
+    }
+  },
+  {
+    "name": "plugins.get_controls",
+    "description": "Get plugin controls for a plugin id, or all plugins' controls.",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string"
+        },
+        "place": {
+          "type": "string",
+          "enum": [
+            "card",
+            "adjustments",
+            "layer",
+            "frame",
+            "canvas",
+            "pen",
+            "layers"
+          ]
+        }
+      }
+    }
+  },
+  {
+    "name": "plugins.set_control",
+    "description": "Set a plugin control value: switch, slider, colour, texture, text (file/folder path), or clear.",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string"
+        },
+        "key": {
+          "type": "string"
+        },
+        "kind": {
+          "type": "string",
+          "enum": [
+            "switch",
+            "slider",
+            "colour",
+            "texture",
+            "text",
+            "file",
+            "folder",
+            "clear"
+          ]
+        },
+        "value": {}
+      },
+      "required": [
+        "id",
+        "key"
+      ]
+    }
+  },
+  {
+    "name": "batch.execute",
+    "description": "Execute several MCP tool calls atomically in order. On failure earlier steps are rolled back. Optionally captures a screenshot after the steps (or after step 'screenshot_after').",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "steps": {
+          "type": "array",
+          "minItems": 1,
+          "items": {
+            "type": "object",
+            "properties": {
+              "tool": {
+                "type": "string"
+              },
+              "arguments": {
+                "type": "object"
+              }
+            },
+            "required": [
+              "tool"
+            ]
+          }
+        },
+        "screenshot": {
+          "oneOf": [
+            {
+              "type": "boolean"
+            },
+            {
+              "type": "object",
+              "properties": {
+                "scope": {
+                  "type": "string",
+                  "enum": [
+                    "canvas",
+                    "full_ui"
+                  ]
+                },
+                "max_side": {
+                  "type": "integer"
+                }
+              }
+            }
+          ]
+        },
+        "atomic": {
+          "type": "boolean",
+          "description": "Roll back on failure (default true)"
+        }
+      },
+      "required": [
+        "steps"
+      ]
+    }
+  }
+]

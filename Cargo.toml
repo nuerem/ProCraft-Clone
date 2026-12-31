@@ -1,8 +1,8 @@
 [workspace]
 resolver = "3"
-members = ["crates/engine", "crates/gpu", "crates/core", "crates/craft-plugin-host", "android/bindgen", "desktop", "desktop/web-view"]
+members = ["crates/engine", "crates/gpu", "crates/core", "crates/mcp", "crates/craft-plugin-host", "android/bindgen", "desktop", "desktop/web-view"]
 # all but the web view library, which needs WebKitGTK's headers on Linux (libwebkit2gtk-4.1-dev)
-default-members = ["crates/engine", "crates/gpu", "crates/core", "crates/craft-plugin-host", "android/bindgen", "desktop"]
+default-members = ["crates/engine", "crates/gpu", "crates/core", "crates/mcp", "crates/craft-plugin-host", "android/bindgen", "desktop"]
 
 [workspace.package]
 version = "0.0.1"
@@ -31,6 +31,7 @@ too_many_arguments = "allow"
 [workspace.dependencies]
 procraft-engine = { path = "crates/engine" }
 procraft-gpu = { path = "crates/gpu" }
+procraft-mcp = { path = "crates/mcp" }
 wgpu = { version = "30", default-features = false, features = ["std", "parking_lot", "vulkan", "dx12", "wgsl", "naga-ir"] }
 bytemuck = { version = "1", features = ["derive"] }
 pollster = "0.4"

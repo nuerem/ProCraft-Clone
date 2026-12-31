@@ -3972,6 +3972,7 @@ dependencies = [
  "pollster",
  "procraft-engine",
  "procraft-gpu",
+ "procraft-mcp",
  "qrcode",
  "quote",
  "raw-window-handle",
@@ -4053,6 +4054,16 @@ dependencies = [
  "procraft-engine",
  "thiserror 2.0.21",
  "wgpu",
+]
+
+[[package]]
+name = "procraft-mcp"
+version = "0.0.1"
+dependencies = [
+ "base64",
+ "serde",
+ "serde_json",
+ "sha2",
 ]
 
 [[package]]

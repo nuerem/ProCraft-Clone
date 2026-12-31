@@ -153,7 +153,8 @@ jobs:
             echo "::error::No release key: a release is never signed with the debug key"
             exit 1
           else
-            echo "::warning::No release key: this dry run is signed with the debug key"
+            echo "::warning::No release key: this dry run builds an unsigned release APK"
+            echo "PROCRAFT_UNSIGNED=true" >>"$GITHUB_ENV"
           fi
 
       - uses: gradle/actions/setup-gradle@v4
@@ -168,7 +169,7 @@ jobs:
         run: |
           mkdir -p "$GITHUB_WORKSPACE/dist"
           for build in arm64-v8a:arm64 armeabi-v7a:legacy-armeabi-v7a x86_64:x86_64; do
-            ./gradlew --no-daemon :app:assembleFullRelease "-Pprocraft.abis=${build%:*}" "-Pprocraft.version=$VERSION"
+            ./gradlew --no-daemon :app:assembleFullRelease "-Pprocraft.abis=${build%:*}" "-Pprocraft.version=$VERSION" ${PROCRAFT_UNSIGNED:+-Pprocraft.unsigned=$PROCRAFT_UNSIGNED}
             cp app/build/outputs/apk/full/release/app-full-release.apk "$GITHUB_WORKSPACE/dist/procraft-$VERSION-android-${build#*:}.apk"
           done
           # ProCraft Pocket, the app's pocket flavor (both interfaces, a first start on the phone's):
@@ -177,7 +178,7 @@ jobs:
           pocket="$(sed -n 's/^pocket\.version=//p' ../pocket/android/version.properties | tr -d '\r' | head -n 1)"
           case "$VERSION" in *-nightly.*) pocket="$pocket-nightly.${VERSION##*-nightly.}" ;; esac
           for build in arm64-v8a:arm64 armeabi-v7a:legacy-armeabi-v7a x86_64:x86_64; do
-            ./gradlew --no-daemon :app:assemblePocketRelease "-Pprocraft.abis=${build%:*}" "-Pprocraft.version=$VERSION" "-Ppocket.version=$pocket"
+            ./gradlew --no-daemon :app:assemblePocketRelease "-Pprocraft.abis=${build%:*}" "-Pprocraft.version=$VERSION" "-Ppocket.version=$pocket" ${PROCRAFT_UNSIGNED:+-Pprocraft.unsigned=$PROCRAFT_UNSIGNED}
             cp app/build/outputs/apk/pocket/release/app-pocket-release.apk "$GITHUB_WORKSPACE/dist/procraft-pocket-$pocket-android-${build#*:}.apk"
           done
 
