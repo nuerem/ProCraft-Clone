@@ -17,6 +17,8 @@ mod plugins;
 mod prefs;
 mod resources;
 mod select;
+#[cfg(test)]
+mod tests;
 mod transform;
 mod util;
 
