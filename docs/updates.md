@@ -145,9 +145,10 @@ What the workflow does:
    APKs are signed with the release certificate (not `CN=Android Debug`); the workflow's
    `apksigner` step logs the certificate SHA-256.
 
-CI also runs `:app:assembleFullRelease :app:lintFullRelease -Pprocraft.unsigned=true` plus the
-Gradle unit tests on every push/PR, so a broken build is caught without needing the signing
-secrets in pull requests.
+CI builds the unsigned arm64 Full and Pocket release APKs
+(`:app:assembleFullRelease :app:assemblePocketRelease -Pprocraft.unsigned=true`) on every PR
+update and uploads them as the `procraft-android-arm64` artifact. It deliberately runs no
+lint, clippy or tests; those are kept out of GitHub Actions to keep builds fast.
 
 ## In-app updater
 
