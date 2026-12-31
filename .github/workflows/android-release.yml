@@ -187,7 +187,7 @@ jobs:
       - name: Set up Android NDK
         run: |
           set -euo pipefail
-          yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" --install "ndk;$NDK_VERSION" > /dev/null
+          yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" --install "ndk;$NDK_VERSION" > /dev/null || true
           ndk_dir="$ANDROID_HOME/ndk/$NDK_VERSION"
           test -d "$ndk_dir"
           echo "ANDROID_NDK_HOME=$ndk_dir" >> "$GITHUB_ENV"
