@@ -37,15 +37,23 @@ experiments and for CI's unsigned release/lint job. Debug builds are unaffected.
 
 ### Versioning
 
-- `versionName` comes from, in order: `-Pprocraft.version`, `PROCRAFT_VERSION`, the
-  `procraft.version` property in `android/gradle.properties`. The release workflow derives it from
-  the pushed tag (`v1.2.3` → `1.2.3`, `v1.2.3-beta.1` → `1.2.3-beta.1`).
-- `versionCode` is computed monotonically from the version (`major * 1_000_000 +
-  minor * 10_000 + patch * 100 + pre-release number`, with 1 for a final release and 1–98 for
-  pre-releases), so every later version has a higher code than the one before it without manual
-  bookkeeping. An explicit `-Pprocraft.versionCode` can override it.
-- Pocket uses `pocket.version` from `pocket/android/version.properties` (or
-  `-Ppocket.version`), with the same `versionCode` rule.
+- `versionName` comes from, in order: `-Pprocraft.version`, `PROCRAFT_VERSION`, a git tag in
+  CI (`v1.2.3`; any `-suffix` such as `-beta.1` is dropped from the name, as upstream's version
+  check does), then the `procraft.version` property in `android/gradle.properties`. The release
+  workflow sets it from the pushed tag (or the `version` input) the same way: `v1.2.3` → `1.2.3`
+  and `v1.2.3-beta.1` → `1.2.3`.
+- `versionCode` is computed monotonically from the version name:
+  `base = ((major * 100 + minor) * 100 + patch) * 100 + pre`, where `pre` is `99` for a final
+  release and the numeric pre-release suffix (or `1` when there is none; `1..98` is allowed).
+  When exactly one ABI is built the code becomes `base * 10 + abi` (`armeabi-v7a` 1, `arm64-v8a`
+  2, `x86_64` 3; `0` for multi-ABI builds), so each APK of a release has its own code. Every later
+  version has a higher code than the one before it without manual bookkeeping. A nightly
+  (`<version>-nightly.YYYYMMDD.N`) keeps its base version's code. `procraft.versionCode` (and
+  `pocket.versionCode` in `pocket/android/version.properties`) is checked against the computed
+  base for the listed version, not used as an override.
+- Pocket uses `pocket.version` from `pocket/android/version.properties` (or `-Ppocket.version` /
+  `PROCRAFT_POCKET_VERSION`, or the workflow's `pocket_version` input), with the same `versionCode`
+  rule.
 
 ## GitHub Actions release pipeline
 
@@ -149,11 +157,15 @@ newer version.
 - **Automatic check:** on launch, throttled to once per 24 hours and run off the main thread, so
   startup is never blocked. `UpdateManager.onStart` / `onResume` are called from both
   `MainActivity` and `PocketActivity`.
-- **Manual check:** **Actions › Prefs › Check for Updates** (shows the current version).
-- **Version comparison:** the latest release's tag semver is compared with `BuildConfig.VERSION_NAME`
-  (major/minor/patch and pre-release precedence). A release is offered only when it is strictly
-  newer and matches the installed app: Full looks for `procraft-<version>-android-arm64.apk`
-  (or the first full arm64 `.apk` asset), Pocket looks for the Pocket arm64 APK asset.
+- **Manual check:** **Actions › Prefs › Check for Updates** (shows the current version in the
+  Full interface; Pocket's Prefs has the same **Check for Updates** row).
+- **Version comparison:** the latest release's semver is compared with `BuildConfig.VERSION_NAME`
+  (major/minor/patch and pre-release precedence). Full takes the release's version from its tag;
+  Pocket takes its own version from the named Pocket APK asset (`procraft-pocket-<version>-android-arm64.apk`),
+  falling back to the tag, because Pocket has its own version alongside the Full app's tag. A
+  release is offered only when it is strictly newer and matches the installed app: Full looks for
+  `procraft-<version>-android-arm64.apk` (or the first full arm64 `.apk` asset), Pocket looks for
+  the Pocket arm64 APK asset.
 - **Dismissed / skipped versions:** "Later" remembers the version for 24 hours; "Skip This
   Version" suppresses that version until an even newer version appears. Both are stored in
   SharedPreferences (`procraft_updates`).

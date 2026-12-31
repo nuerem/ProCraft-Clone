@@ -119,8 +119,9 @@ curl -s -X POST http://127.0.0.1:8765/mcp \
 
 - Coordinates for `input.*`, `select.*`, `transform.*` and `recolor.apply` are canvas pixels;
   input tools convert through the live view matrix, and input tools also accept window pixels
-  where noted. `canvas.screenshot` captures the app UI as PNG (base64 or a file), while
-  `canvas.screenshot` / `procraft://canvas/preview.png` render the canvas from the document.
+  where noted. `canvas.screenshot` renders the current canvas as PNG (base64 or a file);
+  `scope: "full_ui"` captures the app UI instead when the host supports it, and
+  `procraft://canvas/preview.png` renders a canvas preview.
 - `gallery.create_canvas` followed by `brush.select`, `color.set` and `input.stroke` is the
   quickest way to paint. Every stroke and edit updates the artwork's undo stack and time-lapse.
 - Export formats: PNG, JPEG, PSD, PDF, TIFF via `export.image`; GIF and APNG via
